@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type DragEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
@@ -10,6 +10,7 @@ import {
   Info,
   AlertCircle,
   X,
+  MousePointerClick,
 } from "lucide-react";
 import CircuitGate from "./components/CircuitGate";
 import ResultChart from "./components/ResultChart";
@@ -20,6 +21,14 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
 const MIN_QUBITS = 1;
 const MAX_QUBITS = 5;
 const MIN_COLUMNS = 6;
+const SHOT_OPTIONS = [1, 100, 1024, 4096];
+
+// Layout metrics used to draw exact vertical connector lines for 2-qubit gates
+const ROW_HEIGHT = 56; // h-14
+const ROW_GAP = 20; // gap-5
+const LABEL_OFFSET = 60; // w-12 (48) + gap-3 (12)
+const COL_WIDTH = 64; // w-16
+const COL_GAP = 12; // gap-3
 
 const AVAILABLE_GATES: GateType[] = [
   "H",
@@ -35,6 +44,10 @@ const AVAILABLE_GATES: GateType[] = [
   "CNOT",
 ];
 
+function isTwoQubitGate(type: GateType): boolean {
+  return type === "CNOT" || type === "Swap";
+}
+
 function createGateId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
@@ -42,9 +55,21 @@ function createGateId(): string {
   return `gate-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+interface PendingTwoQubit {
+  type: GateType;
+  control: number;
+  column: number;
+}
+
 export default function Home() {
   const [numQubits, setNumQubits] = useState(2);
+  const [shots, setShots] = useState(1024);
   const [gates, setGates] = useState<Gate[]>([]);
+  const [selectedGateType, setSelectedGateType] = useState<GateType | null>(null);
+  const [pendingTwoQubit, setPendingTwoQubit] = useState<PendingTwoQubit | null>(
+    null
+  );
+  const [dragOverCell, setDragOverCell] = useState<string | null>(null);
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,28 +87,196 @@ export default function Home() {
               g.target < next && (g.control === undefined || g.control < next)
           )
         );
+        setPendingTwoQubit((pending) =>
+          pending && pending.control < next ? pending : null
+        );
         setResult(null);
       }
       return next;
     });
   };
 
-  const addGate = (type: GateType) => {
-    if ((type === "CNOT" || type === "Swap") && numQubits < 2) {
+  const isCellOccupied = (qubit: number, col: number, ignoreGateId?: string) =>
+    gates.some(
+      (g) =>
+        g.id !== ignoreGateId &&
+        g.column === col &&
+        (g.target === qubit || g.control === qubit)
+    );
+
+  const placeSingleGate = (type: GateType, qubit: number, col: number) => {
+    setGates((prev) => {
+      const filtered = prev.filter(
+        (g) =>
+          !(g.column === col && (g.target === qubit || g.control === qubit))
+      );
+      return [
+        ...filtered,
+        { id: createGateId(), type, target: qubit, column: col },
+      ];
+    });
+    setError(null);
+  };
+
+  const placeTwoQubitGate = (
+    type: GateType,
+    control: number,
+    target: number,
+    col: number
+  ) => {
+    const lo = Math.min(control, target);
+    const hi = Math.max(control, target);
+    setGates((prev) => {
+      const filtered = prev.filter((g) => {
+        if (g.column !== col) return true;
+        const hitsTarget = g.target >= lo && g.target <= hi;
+        const hitsControl =
+          g.control !== undefined && g.control >= lo && g.control <= hi;
+        return !hitsTarget && !hitsControl;
+      });
+      return [
+        ...filtered,
+        { id: createGateId(), type, control, target, column: col },
+      ];
+    });
+    setError(null);
+  };
+
+  const handleSelectPaletteGate = (type: GateType) => {
+    setPendingTwoQubit(null);
+    if (isTwoQubitGate(type) && numQubits < 2) {
       setError(`${type} requires at least 2 qubits. Add another qubit first.`);
       return;
     }
-
-    const nextColumn = highestColumn + 1;
-    const gate: Gate = {
-      id: createGateId(),
-      type,
-      target: type === "CNOT" || type === "Swap" ? 1 : 0,
-      ...(type === "CNOT" || type === "Swap" ? { control: 0 } : {}),
-      column: nextColumn,
-    };
     setError(null);
-    setGates((prev) => [...prev, gate]);
+    setSelectedGateType((prev) => (prev === type ? null : type));
+  };
+
+  const handleCellClick = (qubit: number, col: number) => {
+    // Second click of 2-qubit gate placement
+    if (pendingTwoQubit) {
+      if (col !== pendingTwoQubit.column || qubit === pendingTwoQubit.control) {
+        setPendingTwoQubit(null);
+        return;
+      }
+      placeTwoQubitGate(
+        pendingTwoQubit.type,
+        pendingTwoQubit.control,
+        qubit,
+        col
+      );
+      setPendingTwoQubit(null);
+      setSelectedGateType(null);
+      return;
+    }
+
+    if (!selectedGateType) return;
+
+    if (isTwoQubitGate(selectedGateType)) {
+      if (numQubits < 2) {
+        setError(
+          `${selectedGateType} requires at least 2 qubits. Add another qubit first.`
+        );
+        return;
+      }
+      setPendingTwoQubit({
+        type: selectedGateType,
+        control: qubit,
+        column: col,
+      });
+      return;
+    }
+
+    placeSingleGate(selectedGateType, qubit, col);
+  };
+
+  const handlePaletteDragStart = (e: DragEvent, type: GateType) => {
+    e.dataTransfer.setData("application/x-quantum-gate-type", type);
+    e.dataTransfer.effectAllowed = "copy";
+    setPendingTwoQubit(null);
+  };
+
+  const handleGateDragStart = (e: DragEvent, gate: Gate) => {
+    e.dataTransfer.setData("application/x-quantum-gate-id", gate.id);
+    e.dataTransfer.effectAllowed = "move";
+    setPendingTwoQubit(null);
+  };
+
+  const handleCellDragOver = (e: DragEvent, cellKey: string) => {
+    e.preventDefault();
+    if (dragOverCell !== cellKey) {
+      setDragOverCell(cellKey);
+    }
+  };
+
+  const handleCellDrop = (e: DragEvent, qubit: number, col: number) => {
+    e.preventDefault();
+    setDragOverCell(null);
+
+    const movedId = e.dataTransfer.getData("application/x-quantum-gate-id");
+    if (movedId) {
+      const existing = gates.find((g) => g.id === movedId);
+      if (!existing) return;
+
+      if (isTwoQubitGate(existing.type) && existing.control !== undefined) {
+        const offset = existing.target - existing.control;
+        const newControl = qubit;
+        const newTarget = newControl + offset;
+        if (newTarget < 0 || newTarget >= numQubits) {
+          setError(
+            `Cannot move ${existing.type} there because its partner qubit would be out of range.`
+          );
+          return;
+        }
+        if (
+          isCellOccupied(newControl, col, existing.id) ||
+          isCellOccupied(newTarget, col, existing.id)
+        ) {
+          setError("That slot is already occupied.");
+          return;
+        }
+        setGates((prev) =>
+          prev.map((g) =>
+            g.id === existing.id
+              ? { ...g, control: newControl, target: newTarget, column: col }
+              : g
+          )
+        );
+        setError(null);
+        return;
+      }
+
+      if (isCellOccupied(qubit, col, existing.id)) {
+        setError("That slot is already occupied.");
+        return;
+      }
+      setGates((prev) =>
+        prev.map((g) =>
+          g.id === existing.id ? { ...g, target: qubit, column: col } : g
+        )
+      );
+      setError(null);
+      return;
+    }
+
+    const droppedType = e.dataTransfer.getData(
+      "application/x-quantum-gate-type"
+    ) as GateType;
+    if (!droppedType) return;
+
+    if (isTwoQubitGate(droppedType)) {
+      if (numQubits < 2) {
+        setError(
+          `${droppedType} requires at least 2 qubits. Add another qubit first.`
+        );
+        return;
+      }
+      const target = qubit + 1 < numQubits ? qubit + 1 : qubit - 1;
+      placeTwoQubitGate(droppedType, qubit, target, col);
+      return;
+    }
+
+    placeSingleGate(droppedType, qubit, col);
   };
 
   const removeGate = (id: string) => {
@@ -94,6 +287,8 @@ export default function Home() {
     setGates([]);
     setResult(null);
     setError(null);
+    setPendingTwoQubit(null);
+    setSelectedGateType(null);
   };
 
   const runCircuit = async () => {
@@ -108,7 +303,7 @@ export default function Home() {
         },
         body: JSON.stringify({
           num_qubits: numQubits,
-          shots: 1024,
+          shots,
           gates,
         }),
       });
@@ -137,6 +332,14 @@ export default function Home() {
 
   const qubitIndices = Array.from({ length: numQubits }, (_, i) => i);
   const columnIndices = Array.from({ length: numColumns }, (_, i) => i);
+
+  const placementHint = pendingTwoQubit
+    ? `Select target qubit in column t${pendingTwoQubit.column} for ${pendingTwoQubit.type} (control q[${pendingTwoQubit.control}]).`
+    : selectedGateType
+      ? isTwoQubitGate(selectedGateType)
+        ? `Click a slot on the grid to place the ${selectedGateType} control qubit.`
+        : `Click a slot on the grid to place ${selectedGateType}.`
+      : "Click or drag a gate onto the circuit grid.";
 
   return (
     <main className="min-h-screen p-8 lg:p-12 max-w-7xl mx-auto flex flex-col gap-10">
@@ -176,18 +379,34 @@ export default function Home() {
               <Binary size={14} className="text-purple-500" /> Available Gates
             </h2>
             <div className="grid grid-cols-3 gap-4">
-              {AVAILABLE_GATES.map((gate) => (
-                <button
-                  key={gate}
-                  onClick={() => addGate(gate)}
-                  className="flex flex-col items-center gap-2 group"
-                >
-                  <CircuitGate type={gate} />
-                  <span className="text-[10px] text-muted font-bold font-mono group-hover:text-purple-400 transition-colors uppercase tracking-widest">
-                    {gate}
-                  </span>
-                </button>
-              ))}
+              {AVAILABLE_GATES.map((gate) => {
+                const isSelected = selectedGateType === gate;
+                return (
+                  <button
+                    key={gate}
+                    type="button"
+                    draggable
+                    onDragStart={(e) => handlePaletteDragStart(e, gate)}
+                    onClick={() => handleSelectPaletteGate(gate)}
+                    className={`flex flex-col items-center gap-2 group rounded-xl p-1.5 transition-all ${
+                      isSelected
+                        ? "ring-2 ring-purple-500 bg-purple-500/10"
+                        : "hover:bg-foreground/5"
+                    }`}
+                  >
+                    <CircuitGate type={gate} />
+                    <span
+                      className={`text-[10px] font-bold font-mono transition-colors uppercase tracking-widest ${
+                        isSelected
+                          ? "text-purple-500"
+                          : "text-muted group-hover:text-purple-400"
+                      }`}
+                    >
+                      {gate}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -195,6 +414,30 @@ export default function Home() {
             <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-muted flex items-center gap-3">
               <Info size={14} className="text-teal-400" /> Control Panel
             </h2>
+
+            {/* Shots selector */}
+            <div className="flex flex-col gap-2">
+              <span className="text-[11px] font-mono uppercase tracking-widest text-muted">
+                Shots
+              </span>
+              <div className="grid grid-cols-4 gap-2">
+                {SHOT_OPTIONS.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setShots(option)}
+                    className={`h-9 rounded-lg text-xs font-mono font-bold border transition-all ${
+                      shots === option
+                        ? "bg-foreground text-background border-foreground"
+                        : "border-border text-muted hover:text-foreground hover:bg-foreground/5"
+                    }`}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="flex flex-col gap-4">
               <button
                 onClick={runCircuit}
@@ -258,10 +501,29 @@ export default function Home() {
               </div>
             </div>
 
+            {/* Placement hint bar */}
+            <div className="px-6 py-2.5 border-b border-border/60 bg-foreground/[0.02] flex items-center justify-between gap-3 text-xs font-mono text-muted relative z-10">
+              <span className="flex items-center gap-2">
+                <MousePointerClick size={14} className="text-purple-400 shrink-0" />
+                {placementHint}
+              </span>
+              {(selectedGateType || pendingTwoQubit) && (
+                <button
+                  onClick={() => {
+                    setSelectedGateType(null);
+                    setPendingTwoQubit(null);
+                  }}
+                  className="text-xs text-foreground underline underline-offset-2 hover:opacity-80 shrink-0"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+
             <div className="flex-1 p-8 overflow-x-auto relative z-10 flex flex-col justify-center">
               <div className="min-w-max flex flex-col gap-5">
                 {/* Column headers */}
-                <div className="flex items-center gap-3 pl-16">
+                <div className="flex items-center gap-3 pl-[60px]">
                   {columnIndices.map((col) => (
                     <div
                       key={col}
@@ -272,61 +534,156 @@ export default function Home() {
                   ))}
                 </div>
 
-                {/* Qubit wires */}
-                {qubitIndices.map((qubit) => (
-                  <div
-                    key={qubit}
-                    className="relative flex items-center gap-3 h-14"
-                  >
-                    <div className="absolute left-12 right-0 h-px bg-border circuit-line top-1/2 -translate-y-1/2" />
-                    <div className="w-12 h-12 shrink-0 glass shadow-lg flex items-center justify-center text-xs font-mono font-bold text-teal-600 border-teal-500/30 relative z-20">
-                      q[{qubit}]
+                {/* Wire rows + vertical connector overlay */}
+                <div className="relative flex flex-col gap-5">
+                  {/* Vertical connector lines for 2-qubit gates */}
+                  {gates.map((gate) => {
+                    if (
+                      !isTwoQubitGate(gate.type) ||
+                      gate.control === undefined
+                    ) {
+                      return null;
+                    }
+                    const topRow = Math.min(gate.control, gate.target);
+                    const bottomRow = Math.max(gate.control, gate.target);
+                    const topY = topRow * (ROW_HEIGHT + ROW_GAP) + ROW_HEIGHT / 2;
+                    const height = (bottomRow - topRow) * (ROW_HEIGHT + ROW_GAP);
+                    const leftX =
+                      LABEL_OFFSET +
+                      gate.column * (COL_WIDTH + COL_GAP) +
+                      COL_WIDTH / 2;
+                    const colorClass =
+                      gate.type === "Swap" ? "bg-indigo-500" : "bg-rose-500";
+
+                    return (
+                      <div
+                        key={`conn-${gate.id}`}
+                        style={{
+                          top: `${topY}px`,
+                          left: `${leftX - 1}px`,
+                          height: `${height}px`,
+                        }}
+                        className={`absolute w-0.5 ${colorClass} pointer-events-none z-10 opacity-80`}
+                      />
+                    );
+                  })}
+
+                  {/* Qubit wires */}
+                  {qubitIndices.map((qubit) => (
+                    <div
+                      key={qubit}
+                      className="relative flex items-center gap-3 h-14"
+                    >
+                      <div className="absolute left-12 right-0 h-px bg-border circuit-line top-1/2 -translate-y-1/2" />
+                      <div className="w-12 h-12 shrink-0 glass shadow-lg flex items-center justify-center text-xs font-mono font-bold text-teal-600 border-teal-500/30 relative z-20">
+                        q[{qubit}]
+                      </div>
+
+                      {columnIndices.map((col) => {
+                        const cellKey = `${qubit}-${col}`;
+                        const targetGate = gates.find(
+                          (g) => g.column === col && g.target === qubit
+                        );
+                        const controlGate = gates.find(
+                          (g) => g.column === col && g.control === qubit
+                        );
+                        const isPendingControl =
+                          pendingTwoQubit?.column === col &&
+                          pendingTwoQubit.control === qubit;
+                        const isValidTarget =
+                          pendingTwoQubit !== null &&
+                          pendingTwoQubit.column === col &&
+                          pendingTwoQubit.control !== qubit;
+                        const isDragOver = dragOverCell === cellKey;
+
+                        return (
+                          <div
+                            key={cellKey}
+                            onClick={() => handleCellClick(qubit, col)}
+                            onDragOver={(e) => handleCellDragOver(e, cellKey)}
+                            onDragLeave={() =>
+                              setDragOverCell((cur) =>
+                                cur === cellKey ? null : cur
+                              )
+                            }
+                            onDrop={(e) => handleCellDrop(e, qubit, col)}
+                            className={`w-16 h-14 shrink-0 flex items-center justify-center relative z-20 rounded-xl transition-colors ${
+                              isDragOver
+                                ? "bg-purple-500/20 ring-2 ring-purple-500/60"
+                                : isValidTarget
+                                  ? "bg-rose-500/15 ring-2 ring-dashed ring-rose-500/60 cursor-pointer"
+                                  : selectedGateType && !pendingTwoQubit
+                                    ? "hover:bg-purple-500/10 cursor-pointer"
+                                    : ""
+                            }`}
+                          >
+                            <AnimatePresence mode="popLayout">
+                              {isPendingControl ? (
+                                <motion.div
+                                  key="pending-ctrl"
+                                  initial={{ scale: 0.6, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  exit={{ scale: 0.6, opacity: 0 }}
+                                  className={`w-5 h-5 rounded-full border-2 border-background shadow-lg animate-pulse ${
+                                    pendingTwoQubit.type === "Swap"
+                                      ? "bg-indigo-500"
+                                      : "bg-rose-500"
+                                  }`}
+                                />
+                              ) : targetGate ? (
+                                <div
+                                  key={targetGate.id}
+                                  draggable
+                                  onDragStart={(e) =>
+                                    handleGateDragStart(e, targetGate)
+                                  }
+                                  onClick={(e) => {
+                                    if (isValidTarget) return;
+                                    if (!selectedGateType && !pendingTwoQubit) {
+                                      e.stopPropagation();
+                                    }
+                                  }}
+                                >
+                                  <CircuitGate
+                                    type={targetGate.type}
+                                    onRemove={() => removeGate(targetGate.id)}
+                                  />
+                                </div>
+                              ) : controlGate ? (
+                                <motion.button
+                                  key={`ctrl-${controlGate.id}`}
+                                  draggable
+                                  onDragStart={(e) =>
+                                    handleGateDragStart(
+                                      e as unknown as DragEvent,
+                                      controlGate
+                                    )
+                                  }
+                                  initial={{ scale: 0.6, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  exit={{ scale: 0.6, opacity: 0 }}
+                                  onClick={(e) => {
+                                    if (isValidTarget) return;
+                                    e.stopPropagation();
+                                    removeGate(controlGate.id);
+                                  }}
+                                  title={`${controlGate.type} control (drag to move, click to remove)`}
+                                  className={`w-4 h-4 rounded-full border-2 border-background shadow-md hover:scale-125 transition-transform ${
+                                    controlGate.type === "Swap"
+                                      ? "bg-indigo-500"
+                                      : "bg-rose-500"
+                                  }`}
+                                />
+                              ) : (
+                                <div className="w-12 h-12 rounded-lg border border-dashed border-border/50" />
+                              )}
+                            </AnimatePresence>
+                          </div>
+                        );
+                      })}
                     </div>
-
-                    {columnIndices.map((col) => {
-                      const targetGate = gates.find(
-                        (g) => g.column === col && g.target === qubit
-                      );
-                      const controlGate = gates.find(
-                        (g) => g.column === col && g.control === qubit
-                      );
-                      return (
-                        <div
-                          key={`${qubit}-${col}`}
-                          className="w-16 h-14 shrink-0 flex items-center justify-center relative z-20"
-                        >
-                          <AnimatePresence mode="popLayout">
-                            {targetGate ? (
-                              <CircuitGate
-                                key={targetGate.id}
-                                type={targetGate.type}
-                                onRemove={() => removeGate(targetGate.id)}
-                              />
-                            ) : controlGate ? (
-                              <motion.button
-                                key={`ctrl-${controlGate.id}`}
-                                initial={{ scale: 0.6, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                exit={{ scale: 0.6, opacity: 0 }}
-                                onClick={() => removeGate(controlGate.id)}
-                                title={`${controlGate.type} control (click to remove)`}
-                                className="w-4 h-4 rounded-full bg-rose-500 border-2 border-background shadow-md hover:scale-125 transition-transform"
-                              />
-                            ) : (
-                              <div className="w-12 h-12 rounded-lg border border-dashed border-border/50" />
-                            )}
-                          </AnimatePresence>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ))}
-
-                {gates.length === 0 && (
-                  <p className="text-muted font-mono italic text-xs pl-16 pt-2">
-                    Click a gate on the left to add it to the circuit...
-                  </p>
-                )}
+                  ))}
+                </div>
               </div>
             </div>
           </div>
