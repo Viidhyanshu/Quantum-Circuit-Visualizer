@@ -475,32 +475,57 @@ export default function Home() {
         onDismiss={() => setActivePreset(null)}
       />
 
-      <section className="grid lg:grid-cols-3 gap-8 relative z-10">
-        <div className="lg:col-span-1 flex flex-col gap-6">
-          <GatePalette
-            selectedGateType={selectedGateType}
-            rotationAngle={rotationAngle}
-            onSelectGate={handleSelectPaletteGate}
-            onAngleChange={setRotationAngle}
-            onDragStart={handlePaletteDragStart}
-          />
+      <GatePalette
+        selectedGateType={selectedGateType}
+        rotationAngle={rotationAngle}
+        onSelectGate={handleSelectPaletteGate}
+        onAngleChange={setRotationAngle}
+        onDragStart={handlePaletteDragStart}
+      />
 
-          <div className="glass p-8 flex flex-col gap-6">
-            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-muted flex items-center gap-3">
+      <section className="flex flex-col gap-6 relative z-10">
+        <CircuitGrid
+          numQubits={numQubits}
+          numColumns={numColumns}
+          gates={gates}
+          selectedGateType={selectedGateType}
+          pendingTwoQubit={pendingTwoQubit}
+          highlightedColumn={activeStep ? activeStep.column : null}
+          dragOverCell={dragOverCell}
+          onUpdateQubits={updateQubitCount}
+          onCancelPlacement={() => {
+            setSelectedGateType(null);
+            setPendingTwoQubit(null);
+          }}
+          onCellClick={handleCellClick}
+          onCellDragOver={handleCellDragOver}
+          onCellDragLeave={(key) =>
+            setDragOverCell((cur) => (cur === key ? null : cur))
+          }
+          onCellDrop={handleCellDrop}
+          onGateDragStart={handleGateDragStart}
+          onRemoveGate={(id) =>
+            setGates((prev) => prev.filter((g) => g.id !== id))
+          }
+        />
+
+        {/* Horizontal Control Panel */}
+        <div className="glass p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-muted flex items-center gap-2 shrink-0">
               <Info size={14} className="text-teal-400" /> Control Panel
             </h2>
-
-            <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2">
               <span className="text-[11px] font-mono uppercase tracking-widest text-muted">
                 Shots
               </span>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="flex items-center gap-1.5">
                 {SHOT_OPTIONS.map((option) => (
                   <button
                     key={option}
                     type="button"
                     onClick={() => setShots(option)}
-                    className={`h-9 rounded-lg text-xs font-mono font-bold border transition-all ${
+                    className={`px-3 h-9 rounded-lg text-xs font-mono font-bold border transition-all ${
                       shots === option
                         ? "bg-foreground text-background border-foreground"
                         : "border-border text-muted hover:text-foreground hover:bg-foreground/5"
@@ -511,133 +536,103 @@ export default function Home() {
                 ))}
               </div>
             </div>
+          </div>
 
-            <div className="flex flex-col gap-4">
-              <button
-                onClick={runCircuit}
-                disabled={gates.length === 0 || loading}
-                className="w-full h-14 bg-foreground text-background font-bold uppercase tracking-widest text-xs rounded-2xl flex items-center justify-center gap-3 hover:opacity-90 transition-all active:scale-95 disabled:opacity-20 disabled:cursor-not-allowed group shadow-lg"
-              >
-                {loading ? (
-                  <div className="w-5 h-5 border-2 border-background border-t-transparent rounded-full animate-spin" />
-                ) : (
-                  <Play size={18} fill="currentColor" />
-                )}
-                Execute Circuit
-              </button>
-              <button
-                onClick={clearCircuit}
-                className="w-full h-12 border border-border hover:bg-foreground/5 text-muted hover:text-foreground font-bold rounded-xl flex items-center justify-center gap-2 transition-all"
-              >
-                <RotateCcw size={20} /> Clear Circuit
-              </button>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setExportOpen(true)}
-                  disabled={gates.length === 0}
-                  className="h-11 border border-border hover:bg-foreground/5 text-muted hover:text-foreground font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  <Code2 size={15} /> Export
-                </button>
-                <button
-                  type="button"
-                  onClick={handleShareLink}
-                  disabled={gates.length === 0}
-                  className="h-11 border border-border hover:bg-foreground/5 text-muted hover:text-foreground font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  {shareCopied ? (
-                    <>
-                      <Check size={15} className="text-teal-400" /> Copied
-                    </>
-                  ) : (
-                    <>
-                      <Share2 size={15} /> Share
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              onClick={runCircuit}
+              disabled={gates.length === 0 || loading}
+              className="px-6 h-11 bg-foreground text-background font-bold uppercase tracking-widest text-xs rounded-xl flex items-center justify-center gap-2.5 hover:opacity-90 transition-all active:scale-95 disabled:opacity-20 disabled:cursor-not-allowed shadow-lg"
+            >
+              {loading ? (
+                <div className="w-4 h-4 border-2 border-background border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <Play size={16} fill="currentColor" />
+              )}
+              Execute Circuit
+            </button>
+            <button
+              onClick={clearCircuit}
+              className="px-4 h-11 border border-border hover:bg-foreground/5 text-muted hover:text-foreground font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all"
+            >
+              <RotateCcw size={16} /> Clear
+            </button>
+            <button
+              type="button"
+              onClick={() => setExportOpen(true)}
+              disabled={gates.length === 0}
+              className="px-4 h-11 border border-border hover:bg-foreground/5 text-muted hover:text-foreground font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              <Code2 size={15} /> Export
+            </button>
+            <button
+              type="button"
+              onClick={handleShareLink}
+              disabled={gates.length === 0}
+              className="px-4 h-11 border border-border hover:bg-foreground/5 text-muted hover:text-foreground font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              {shareCopied ? (
+                <>
+                  <Check size={15} className="text-teal-400" /> Copied
+                </>
+              ) : (
+                <>
+                  <Share2 size={15} /> Share
+                </>
+              )}
+            </button>
           </div>
         </div>
 
-        <div className="lg:col-span-2 flex flex-col gap-6">
-          <CircuitGrid
-            numQubits={numQubits}
-            numColumns={numColumns}
-            gates={gates}
-            selectedGateType={selectedGateType}
-            pendingTwoQubit={pendingTwoQubit}
-            highlightedColumn={activeStep ? activeStep.column : null}
-            dragOverCell={dragOverCell}
-            onUpdateQubits={updateQubitCount}
-            onCancelPlacement={() => {
-              setSelectedGateType(null);
-              setPendingTwoQubit(null);
-            }}
-            onCellClick={handleCellClick}
-            onCellDragOver={handleCellDragOver}
-            onCellDragLeave={(key) =>
-              setDragOverCell((cur) => (cur === key ? null : cur))
-            }
-            onCellDrop={handleCellDrop}
-            onGateDragStart={handleGateDragStart}
-            onRemoveGate={(id) =>
-              setGates((prev) => prev.filter((g) => g.id !== id))
-            }
-          />
-
-          <AnimatePresence>
-            {displayedCounts && (
-              <ResultsPanel
-                counts={displayedCounts}
-                numQubits={numQubits}
-                statevector={displayedStatevector}
-                blochVectors={displayedBlochVectors}
-                steps={steps}
-                activeStepIndex={activeStepIndex}
-                activeStep={activeStep}
-                isPlaying={isPlaying}
-                activeTab={activeTab}
-                onTabChange={setActiveTab}
-                onPrevStep={() => {
+        <AnimatePresence>
+          {displayedCounts && (
+            <ResultsPanel
+              counts={displayedCounts}
+              numQubits={numQubits}
+              statevector={displayedStatevector}
+              blochVectors={displayedBlochVectors}
+              steps={steps}
+              activeStepIndex={activeStepIndex}
+              activeStep={activeStep}
+              isPlaying={isPlaying}
+              activeTab={activeTab}
+              onTabChange={setActiveTab}
+              onPrevStep={() => {
+                setIsPlaying(false);
+                setActiveStepIndex((prev) =>
+                  prev === null ? steps.length - 1 : Math.max(0, prev - 1)
+                );
+              }}
+              onNextStep={() => {
+                setIsPlaying(false);
+                setActiveStepIndex((prev) =>
+                  prev === null ? 0 : Math.min(steps.length - 1, prev + 1)
+                );
+              }}
+              onTogglePlay={() => {
+                if (isPlaying) {
                   setIsPlaying(false);
-                  setActiveStepIndex((prev) =>
-                    prev === null ? steps.length - 1 : Math.max(0, prev - 1)
-                  );
-                }}
-                onNextStep={() => {
-                  setIsPlaying(false);
-                  setActiveStepIndex((prev) =>
-                    prev === null ? 0 : Math.min(steps.length - 1, prev + 1)
-                  );
-                }}
-                onTogglePlay={() => {
-                  if (isPlaying) {
-                    setIsPlaying(false);
-                  } else {
-                    if (
-                      activeStepIndex === null ||
-                      activeStepIndex >= steps.length - 1
-                    ) {
-                      setActiveStepIndex(0);
-                    }
-                    setIsPlaying(true);
+                } else {
+                  if (
+                    activeStepIndex === null ||
+                    activeStepIndex >= steps.length - 1
+                  ) {
+                    setActiveStepIndex(0);
                   }
-                }}
-                onScrubStep={(idx) => {
-                  setIsPlaying(false);
-                  setActiveStepIndex(idx);
-                }}
-                onShowFinal={() => {
-                  setIsPlaying(false);
-                  setActiveStepIndex(null);
-                }}
-              />
-            )}
-          </AnimatePresence>
-        </div>
+                  setIsPlaying(true);
+                }
+              }}
+              onScrubStep={(idx) => {
+                setIsPlaying(false);
+                setActiveStepIndex(idx);
+              }}
+              onShowFinal={() => {
+                setIsPlaying(false);
+                setActiveStepIndex(null);
+              }}
+            />
+          )}
+        </AnimatePresence>
       </section>
 
       <CodeExportModal
