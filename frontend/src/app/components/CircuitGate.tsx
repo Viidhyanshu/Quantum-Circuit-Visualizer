@@ -18,11 +18,17 @@ const gateStyles: Record<string, string> = {
   T: "bg-orange-500/10 border-orange-500/40 text-orange-700",
   Sdg: "bg-amber-600/10 border-amber-600/40 text-amber-800",
   Tdg: "bg-orange-600/10 border-orange-600/40 text-orange-800",
+  SX: "bg-fuchsia-500/10 border-fuchsia-500/40 text-fuchsia-700",
   Swap: "bg-indigo-500/10 border-indigo-500/40 text-indigo-700",
+  iSwap: "bg-violet-500/10 border-violet-500/40 text-violet-700",
   CNOT: "bg-rose-500/10 border-rose-500/40 text-rose-700",
+  CZ: "bg-pink-500/10 border-pink-500/40 text-pink-700",
+  CY: "bg-lime-500/10 border-lime-500/40 text-lime-700",
+  CH: "bg-red-500/10 border-red-500/40 text-red-700",
   RX: "bg-cyan-500/10 border-cyan-500/40 text-cyan-700",
   RY: "bg-emerald-500/10 border-emerald-500/40 text-emerald-700",
   RZ: "bg-sky-500/10 border-sky-500/40 text-sky-700",
+  P: "bg-yellow-500/10 border-yellow-500/40 text-yellow-700",
 };
 
 function formatAngle(rad: number): string {

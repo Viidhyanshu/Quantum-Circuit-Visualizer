@@ -49,11 +49,26 @@ export function generateQiskitCode(
       case "Tdg":
         lines.push(`qc.tdg(${t})`);
         break;
+      case "SX":
+        lines.push(`qc.sx(${t})`);
+        break;
       case "CNOT":
         lines.push(`qc.cx(${c}, ${t})`);
         break;
       case "Swap":
         lines.push(`qc.swap(${c}, ${t})`);
+        break;
+      case "CZ":
+        lines.push(`qc.cz(${c}, ${t})`);
+        break;
+      case "CY":
+        lines.push(`qc.cy(${c}, ${t})`);
+        break;
+      case "CH":
+        lines.push(`qc.ch(${c}, ${t})`);
+        break;
+      case "iSwap":
+        lines.push(`qc.iswap(${c}, ${t})`);
         break;
       case "RX":
         lines.push(`qc.rx(${angle}, ${t})`);
@@ -63,6 +78,9 @@ export function generateQiskitCode(
         break;
       case "RZ":
         lines.push(`qc.rz(${angle}, ${t})`);
+        break;
+      case "P":
+        lines.push(`qc.p(${angle}, ${t})`);
         break;
     }
   }
@@ -123,11 +141,26 @@ export function generateOpenQasmCode(gates: Gate[], numQubits: number): string {
       case "Tdg":
         lines.push(`tdg q[${t}];`);
         break;
+      case "SX":
+        lines.push(`sx q[${t}];`);
+        break;
       case "CNOT":
         lines.push(`cx q[${c}], q[${t}];`);
         break;
       case "Swap":
         lines.push(`swap q[${c}], q[${t}];`);
+        break;
+      case "CZ":
+        lines.push(`cz q[${c}], q[${t}];`);
+        break;
+      case "CY":
+        lines.push(`cy q[${c}], q[${t}];`);
+        break;
+      case "CH":
+        lines.push(`ch q[${c}], q[${t}];`);
+        break;
+      case "iSwap":
+        lines.push(`iswap q[${c}], q[${t}];`);
         break;
       case "RX":
         lines.push(`rx(${angle}) q[${t}];`);
@@ -137,6 +170,9 @@ export function generateOpenQasmCode(gates: Gate[], numQubits: number): string {
         break;
       case "RZ":
         lines.push(`rz(${angle}) q[${t}];`);
+        break;
+      case "P":
+        lines.push(`p(${angle}) q[${t}];`);
         break;
     }
   }

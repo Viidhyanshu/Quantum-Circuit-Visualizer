@@ -17,13 +17,19 @@ export const AVAILABLE_GATES: GateType[] = [
   "S",
   "T",
   "I",
-  "Swap",
   "Sdg",
   "Tdg",
+  "SX",
   "CNOT",
+  "CZ",
+  "CY",
+  "CH",
+  "Swap",
+  "iSwap",
   "RX",
   "RY",
   "RZ",
+  "P",
 ];
 
 export const ANGLE_PRESETS = [
@@ -40,11 +46,18 @@ export interface PersistedCircuit {
 }
 
 export function isTwoQubitGate(type: GateType): boolean {
-  return type === "CNOT" || type === "Swap";
+  return (
+    type === "CNOT" ||
+    type === "Swap" ||
+    type === "CZ" ||
+    type === "CY" ||
+    type === "CH" ||
+    type === "iSwap"
+  );
 }
 
 export function isParameterizedGate(type: GateType): boolean {
-  return type === "RX" || type === "RY" || type === "RZ";
+  return type === "RX" || type === "RY" || type === "RZ" || type === "P";
 }
 
 export function createGateId(): string {

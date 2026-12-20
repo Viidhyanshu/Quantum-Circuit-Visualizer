@@ -34,16 +34,28 @@ def _apply_gate(qc, gate):
         qc.sdg(target)
     elif gate_type == "Tdg":
         qc.tdg(target)
+    elif gate_type == "SX":
+        qc.sx(target)
     elif gate_type == "CNOT":
         qc.cx(gate["control"], target)
     elif gate_type == "Swap":
         qc.swap(gate["control"], target)
+    elif gate_type == "CZ":
+        qc.cz(gate["control"], target)
+    elif gate_type == "CY":
+        qc.cy(gate["control"], target)
+    elif gate_type == "CH":
+        qc.ch(gate["control"], target)
+    elif gate_type == "iSwap":
+        qc.iswap(gate["control"], target)
     elif gate_type == "RX":
         qc.rx(gate["angle"], target)
     elif gate_type == "RY":
         qc.ry(gate["angle"], target)
     elif gate_type == "RZ":
         qc.rz(gate["angle"], target)
+    elif gate_type == "P":
+        qc.p(gate["angle"], target)
     else:
         raise ValueError(f"Unsupported gate type: '{gate_type}'.")
 

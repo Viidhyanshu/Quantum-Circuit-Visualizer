@@ -28,7 +28,7 @@
               "id": { "type": "string" },
               "type": {
                 "type": "string",
-                "enum": ["H", "X", "Y", "Z", "S", "T", "I", "Sdg", "Tdg", "CNOT", "Swap", "RX", "RY", "RZ"]
+                "enum": ["H", "X", "Y", "Z", "S", "T", "I", "Sdg", "Tdg", "SX", "CNOT", "Swap", "CZ", "CY", "CH", "iSwap", "RX", "RY", "RZ", "P"]
               },
               "target": { "type": "integer", "minimum": 0 },
               "control": { "type": "integer", "minimum": 0 },
