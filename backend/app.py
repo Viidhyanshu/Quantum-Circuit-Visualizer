@@ -18,6 +18,52 @@ app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})
 
 
+def _is_valid_int(value, min_val, max_val):
+    return (
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        and min_val <= value <= max_val
+    )
+
+
+def _parse_circuit_request(require_shots=True):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return None, (jsonify({"error": "Request body must be a JSON object."}), 400)
+
+    num_qubits = data.get("num_qubits", DEFAULT_QUBITS)
+    if not _is_valid_int(num_qubits, MIN_QUBITS, MAX_QUBITS):
+        return None, (
+            jsonify(
+                {
+                    "error": f"'num_qubits' must be an integer between {MIN_QUBITS} and {MAX_QUBITS}."
+                }
+            ),
+            400,
+        )
+
+    shots = data.get("shots", DEFAULT_SHOTS)
+    if require_shots and not _is_valid_int(shots, MIN_SHOTS, MAX_SHOTS):
+        return None, (
+            jsonify(
+                {
+                    "error": f"'shots' must be an integer between {MIN_SHOTS} and {MAX_SHOTS}."
+                }
+            ),
+            400,
+        )
+
+    if "gates" not in data:
+        return None, (jsonify({"error": "Missing required field 'gates'."}), 400)
+
+    try:
+        normalized_gates = normalize_gates(data["gates"], num_qubits)
+    except ValueError as exc:
+        return None, (jsonify({"error": str(exc)}), 400)
+
+    return (normalized_gates, num_qubits, shots), None
+
+
 @app.errorhandler(HTTPException)
 def handle_http_exception(exc):
     return jsonify({"error": exc.description}), exc.code
@@ -41,86 +87,20 @@ def health():
 
 @app.route("/run", methods=["POST"])
 def run():
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        return jsonify({"error": "Request body must be a JSON object."}), 400
-
-    num_qubits = data.get("num_qubits", DEFAULT_QUBITS)
-    if (
-        not isinstance(num_qubits, int)
-        or isinstance(num_qubits, bool)
-        or num_qubits < MIN_QUBITS
-        or num_qubits > MAX_QUBITS
-    ):
-        return (
-            jsonify(
-                {
-                    "error": f"'num_qubits' must be an integer between {MIN_QUBITS} and {MAX_QUBITS}."
-                }
-            ),
-            400,
-        )
-
-    shots = data.get("shots", DEFAULT_SHOTS)
-    if (
-        not isinstance(shots, int)
-        or isinstance(shots, bool)
-        or shots < MIN_SHOTS
-        or shots > MAX_SHOTS
-    ):
-        return (
-            jsonify(
-                {
-                    "error": f"'shots' must be an integer between {MIN_SHOTS} and {MAX_SHOTS}."
-                }
-            ),
-            400,
-        )
-
-    if "gates" not in data:
-        return jsonify({"error": "Missing required field 'gates'."}), 400
-
-    try:
-        normalized_gates = normalize_gates(data["gates"], num_qubits)
-    except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
-
-    result = run_circuit(normalized_gates, num_qubits=num_qubits, shots=shots)
-    return jsonify(result)
+    parsed, error_response = _parse_circuit_request(require_shots=True)
+    if error_response:
+        return error_response
+    normalized_gates, num_qubits, shots = parsed
+    return jsonify(run_circuit(normalized_gates, num_qubits=num_qubits, shots=shots))
 
 
 @app.route("/run-steps", methods=["POST"])
 def run_steps():
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        return jsonify({"error": "Request body must be a JSON object."}), 400
-
-    num_qubits = data.get("num_qubits", DEFAULT_QUBITS)
-    if (
-        not isinstance(num_qubits, int)
-        or isinstance(num_qubits, bool)
-        or num_qubits < MIN_QUBITS
-        or num_qubits > MAX_QUBITS
-    ):
-        return (
-            jsonify(
-                {
-                    "error": f"'num_qubits' must be an integer between {MIN_QUBITS} and {MAX_QUBITS}."
-                }
-            ),
-            400,
-        )
-
-    if "gates" not in data:
-        return jsonify({"error": "Missing required field 'gates'."}), 400
-
-    try:
-        normalized_gates = normalize_gates(data["gates"], num_qubits)
-    except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
-
-    result = run_circuit_steps(normalized_gates, num_qubits=num_qubits)
-    return jsonify(result)
+    parsed, error_response = _parse_circuit_request(require_shots=False)
+    if error_response:
+        return error_response
+    normalized_gates, num_qubits, _ = parsed
+    return jsonify(run_circuit_steps(normalized_gates, num_qubits=num_qubits))
 
 
 if __name__ == "__main__":
