@@ -67,8 +67,6 @@ export default function CircuitGrid({
 
   return (
     <div className="glass min-h-[400px] relative overflow-hidden flex flex-col">
-      <div className="absolute inset-0 bg-foreground/[0.02] bg-[radial-gradient(var(--foreground)_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none opacity-20" />
-
       <div className="p-6 border-b border-border flex flex-wrap items-center justify-between gap-4 relative z-10">
         <h2 className="text-lg font-bold flex items-center gap-2 text-foreground">
           <div className="w-2 h-2 rounded-full bg-teal-500 quantum-pulse" />
