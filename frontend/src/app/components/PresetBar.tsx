@@ -16,27 +16,29 @@ export default function PresetBar({
 }: PresetBarProps) {
   return (
     <section className="glass p-5 flex flex-col gap-3 relative z-10">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-bold uppercase tracking-[0.15em] text-muted flex items-center gap-2 mr-2">
+      <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
+        <span className="text-xs font-bold uppercase tracking-[0.15em] text-muted flex items-center gap-2 shrink-0 sm:pt-1.5">
           <Sparkles size={14} className="text-purple-400" /> Presets
         </span>
-        {PRESET_CIRCUITS.map((preset) => {
-          const isActive = activePreset?.id === preset.id;
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => onSelect(preset)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition-all ${
-                isActive
-                  ? "bg-purple-500/20 border-purple-500/60 text-foreground"
-                  : "border-border text-muted hover:text-foreground hover:bg-foreground/5"
-              }`}
-            >
-              {preset.name}
-            </button>
-          );
-        })}
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+          {PRESET_CIRCUITS.map((preset) => {
+            const isActive = activePreset?.id === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => onSelect(preset)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition-all ${
+                  isActive
+                    ? "bg-purple-500/20 border-purple-500/60 text-foreground"
+                    : "border-border text-muted hover:text-foreground hover:bg-foreground/5"
+                }`}
+              >
+                {preset.name}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <AnimatePresence>
