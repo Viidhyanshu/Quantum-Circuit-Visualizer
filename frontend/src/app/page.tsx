@@ -1,15 +1,19 @@
 "use client";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Play, Trash2, Cpu, BarChart3, Binary, RotateCcw, Info } from "lucide-react";
+import { Plus, Play, Trash2, Cpu, BarChart3, Binary, RotateCcw, Info, AlertCircle, X } from "lucide-react";
 import CircuitGate from "./components/CircuitGate";
 import ResultChart from "./components/ResultChart";
 import Navbar from "./components/Navbar";
+import type { SimulationResult } from "@/types/quantum";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
 
 export default function Home() {
   const [gates, setGates] = useState<string[]>([]);
-  const [result, setResult] = useState<Record<string, number> | null>(null);
+  const [result, setResult] = useState<SimulationResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const addGate = (gate: string) => {
     setGates([...gates, gate]);
@@ -22,13 +26,15 @@ export default function Home() {
   const clearCircuit = () => {
     setGates([]);
     setResult(null);
+    setError(null);
   };
 
   const runCircuit = async () => {
     if (gates.length === 0) return;
     setLoading(true);
+    setError(null);
     try {
-      const res = await fetch("http://localhost:5001/run", {
+      const res = await fetch(`${API_URL}/run`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -38,10 +44,23 @@ export default function Home() {
         }),
       });
 
-      const data = await res.json();
-      setResult(data.probabilities || data); 
-    } catch (error) {
-      console.error("Failed to run circuit:", error);
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        const message =
+          data && typeof data.error === "string"
+            ? data.error
+            : `Simulation request failed (HTTP ${res.status}).`;
+        setError(message);
+        return;
+      }
+
+      setResult(data?.probabilities || data);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? `Could not reach backend at ${API_URL}: ${err.message}`
+          : `Could not reach backend at ${API_URL}.`;
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -53,6 +72,31 @@ export default function Home() {
   return (
     <main className="min-h-screen p-8 lg:p-12 max-w-7xl mx-auto flex flex-col gap-10">
       <Navbar />
+
+      {/* Error Banner */}
+      <AnimatePresence>
+        {error && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            role="alert"
+            className="flex items-start justify-between gap-4 rounded-2xl border border-red-500/40 bg-red-500/10 px-5 py-4 text-sm text-red-700 dark:text-red-300"
+          >
+            <div className="flex items-start gap-3">
+              <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-500" />
+              <span>{error}</span>
+            </div>
+            <button
+              onClick={() => setError(null)}
+              aria-label="Dismiss error"
+              className="rounded-lg p-1 hover:bg-red-500/20 transition-colors"
+            >
+              <X size={16} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Editor Section */}
       <section className="grid lg:grid-cols-3 gap-8 relative z-10">

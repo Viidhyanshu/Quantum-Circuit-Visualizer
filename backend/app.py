@@ -1,5 +1,8 @@
-from flask import Flask, request, jsonify
+import qiskit
+from flask import Flask, jsonify, request
 from flask_cors import CORS
+from werkzeug.exceptions import HTTPException
+
 from quantum.schema import (
     DEFAULT_QUBITS,
     DEFAULT_SHOTS,
@@ -13,6 +16,27 @@ from quantum.simulator import run_circuit
 
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})
+
+
+@app.errorhandler(HTTPException)
+def handle_http_exception(exc):
+    return jsonify({"error": exc.description}), exc.code
+
+
+@app.errorhandler(Exception)
+def handle_unexpected_exception(exc):
+    app.logger.exception("Unhandled server error: %s", exc)
+    return jsonify({"error": "Internal server error."}), 500
+
+
+@app.route("/health", methods=["GET"])
+def health():
+    return jsonify(
+        {
+            "status": "ok",
+            "qiskit_version": qiskit.__version__,
+        }
+    )
 
 
 @app.route("/run", methods=["POST"])
