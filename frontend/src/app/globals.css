@@ -13,6 +13,11 @@
   --color-quantum-bg: #fafafa;
 }
 
+@theme inline {
+  --font-sans: var(--font-space-grotesk), sans-serif;
+  --font-mono: var(--font-space-mono), monospace;
+}
+
 :root {
   color-scheme: light !important;
   --background: #fafafa !important;
@@ -40,7 +45,7 @@ html,
 body {
   background-color: var(--background) !important;
   color: var(--foreground) !important;
-  font-family: var(--font-geist-sans), sans-serif;
+  font-family: var(--font-space-grotesk), sans-serif;
   overflow-x: hidden;
   position: relative;
 }
