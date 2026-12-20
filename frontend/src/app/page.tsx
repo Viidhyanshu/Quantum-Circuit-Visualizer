@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, type DragEvent } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   AlertCircle,
@@ -613,14 +614,12 @@ export default function Home() {
       <footer className="mt-auto py-10 border-t border-border flex flex-col md:flex-row items-center justify-between text-muted text-sm">
         <p>&copy; 2026 Quantum Circuit Visualizer.</p>
         <div className="flex items-center gap-6">
-          <a
-            href="https://github.com/Viidhyanshu/Quantum-Circuit-Visualizer#readme"
-            target="_blank"
-            rel="noreferrer"
+          <Link
+            href="/docs"
             className="hover:text-foreground transition-colors"
           >
             Documentation
-          </a>
+          </Link>
           <a
             href="https://github.com/Viidhyanshu/Quantum-Circuit-Visualizer"
             target="_blank"

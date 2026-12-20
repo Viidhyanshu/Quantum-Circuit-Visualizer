@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
-import { Cpu } from "lucide-react";
+import { BookOpen, Cpu } from "lucide-react";
 
 export default function Navbar() {
   return (
-    <header className="flex flex-col md:flex-row items-center justify-between gap-6 py-6 px-2">
+    <header className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 py-6 px-2">
       <div className="flex flex-col gap-2">
         <motion.div 
             initial={{ y: -20, opacity: 0 }}
@@ -23,6 +24,13 @@ export default function Navbar() {
           Visualizing the future of computation. Design, simulate, and analyze quantum states in real-time.
         </p>
       </div>
+
+      <Link
+        href="/docs"
+        className="px-4 py-2 rounded-xl border border-border glass text-xs font-mono font-bold text-foreground inline-flex items-center gap-2 hover:bg-foreground/5 transition-colors shrink-0"
+      >
+        <BookOpen size={14} className="text-purple-400" /> Documentation
+      </Link>
     </header>
   );
 }
