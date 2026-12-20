@@ -1,10 +1,13 @@
 "use client";
-import { useState, type DragEvent } from "react";
+import { useEffect, useState, type DragEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
   Minus,
   Play,
+  Pause,
+  SkipBack,
+  SkipForward,
   Binary,
   RotateCcw,
   Info,
@@ -15,9 +18,20 @@ import {
 } from "lucide-react";
 import CircuitGate from "./components/CircuitGate";
 import ResultChart from "./components/ResultChart";
+import StatevectorTable from "./components/StatevectorTable";
+import BlochSphere from "./components/BlochSphere";
 import Navbar from "./components/Navbar";
 import { PRESET_CIRCUITS, type PresetCircuit } from "@/data/presets";
-import type { Gate, GateType, SimulationResult } from "@/types/quantum";
+import type {
+  BlochVector,
+  Gate,
+  GateType,
+  SimulationResult,
+  SimulationStep,
+  StatevectorEntry,
+} from "@/types/quantum";
+
+type ResultTab = "probabilities" | "statevector" | "bloch";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
 const MIN_QUBITS = 1;
@@ -89,8 +103,52 @@ export default function Home() {
   );
   const [dragOverCell, setDragOverCell] = useState<string | null>(null);
   const [result, setResult] = useState<SimulationResult | null>(null);
+  const [statevector, setStatevector] = useState<StatevectorEntry[] | null>(
+    null
+  );
+  const [blochVectors, setBlochVectors] = useState<BlochVector[] | null>(null);
+  const [steps, setSteps] = useState<SimulationStep[]>([]);
+  const [activeStepIndex, setActiveStepIndex] = useState<number | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [activeTab, setActiveTab] = useState<ResultTab>("probabilities");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isPlaying || steps.length === 0) return;
+    const timer = setInterval(() => {
+      setActiveStepIndex((prev) => {
+        const current = prev ?? -1;
+        if (current + 1 >= steps.length) {
+          setIsPlaying(false);
+          return steps.length - 1;
+        }
+        return current + 1;
+      });
+    }, 900);
+    return () => clearInterval(timer);
+  }, [isPlaying, steps.length]);
+
+  const activeStep =
+    activeStepIndex !== null && steps[activeStepIndex]
+      ? steps[activeStepIndex]
+      : null;
+  const highlightedColumn = activeStep ? activeStep.column : null;
+
+  const displayedStatevector = activeStep
+    ? activeStep.statevector
+    : statevector;
+  const displayedBlochVectors = activeStep
+    ? activeStep.bloch_vectors
+    : blochVectors;
+  const displayedCounts: SimulationResult | null = activeStep
+    ? Object.fromEntries(
+        activeStep.statevector.map((entry) => [
+          entry.state,
+          Math.round(entry.probability * shots),
+        ])
+      )
+    : result;
 
   const highestColumn = gates.reduce((max, g) => Math.max(max, g.column), -1);
   const numColumns = Math.max(MIN_COLUMNS, highestColumn + 2);
@@ -318,12 +376,22 @@ export default function Home() {
     setSelectedGateType(null);
     setPendingTwoQubit(null);
     setResult(null);
+    setStatevector(null);
+    setBlochVectors(null);
+    setSteps([]);
+    setActiveStepIndex(null);
+    setIsPlaying(false);
     setError(null);
   };
 
   const clearCircuit = () => {
     setGates([]);
     setResult(null);
+    setStatevector(null);
+    setBlochVectors(null);
+    setSteps([]);
+    setActiveStepIndex(null);
+    setIsPlaying(false);
     setError(null);
     setPendingTwoQubit(null);
     setSelectedGateType(null);
@@ -334,30 +402,44 @@ export default function Home() {
     if (gates.length === 0) return;
     setLoading(true);
     setError(null);
+    setIsPlaying(false);
     try {
-      const res = await fetch(`${API_URL}/run`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          num_qubits: numQubits,
-          shots,
-          gates,
+      const [runRes, stepsRes] = await Promise.all([
+        fetch(`${API_URL}/run`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ num_qubits: numQubits, shots, gates }),
         }),
-      });
+        fetch(`${API_URL}/run-steps`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ num_qubits: numQubits, gates }),
+        }),
+      ]);
 
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
+      const data = await runRes.json().catch(() => null);
+      if (!runRes.ok) {
         const message =
           data && typeof data.error === "string"
             ? data.error
-            : `Simulation request failed (HTTP ${res.status}).`;
+            : `Simulation request failed (HTTP ${runRes.status}).`;
         setError(message);
         return;
       }
 
       setResult(data?.counts || data?.probabilities || data);
+      setStatevector(Array.isArray(data?.statevector) ? data.statevector : null);
+      setBlochVectors(
+        Array.isArray(data?.bloch_vectors) ? data.bloch_vectors : null
+      );
+
+      if (stepsRes.ok) {
+        const stepsData = await stepsRes.json().catch(() => null);
+        if (Array.isArray(stepsData?.steps)) {
+          setSteps(stepsData.steps);
+          setActiveStepIndex(null);
+        }
+      }
     } catch (err) {
       const message =
         err instanceof Error
@@ -651,7 +733,11 @@ export default function Home() {
                   {columnIndices.map((col) => (
                     <div
                       key={col}
-                      className="w-16 text-center text-[10px] font-mono font-bold text-muted uppercase tracking-wider"
+                      className={`w-16 text-center text-[10px] font-mono font-bold uppercase tracking-wider rounded-md py-0.5 transition-colors ${
+                        highlightedColumn === col
+                          ? "bg-teal-500/20 text-teal-600 dark:text-teal-300"
+                          : "text-muted"
+                      }`}
                     >
                       t{col}
                     </div>
@@ -736,9 +822,11 @@ export default function Home() {
                                 ? "bg-purple-500/20 ring-2 ring-purple-500/60"
                                 : isValidTarget
                                   ? "bg-rose-500/15 ring-2 ring-dashed ring-rose-500/60 cursor-pointer"
-                                  : selectedGateType && !pendingTwoQubit
-                                    ? "hover:bg-purple-500/10 cursor-pointer"
-                                    : ""
+                                  : highlightedColumn === col
+                                    ? "bg-teal-500/15 ring-1 ring-teal-500/50"
+                                    : selectedGateType && !pendingTwoQubit
+                                      ? "hover:bg-purple-500/10 cursor-pointer"
+                                      : ""
                             }`}
                           >
                             <AnimatePresence mode="popLayout">
@@ -815,14 +903,151 @@ export default function Home() {
 
           {/* Result Section */}
           <AnimatePresence>
-            {result && (
+            {displayedCounts && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="flex flex-col gap-6"
+                className="flex flex-col gap-5"
               >
-                <ResultChart data={result} numQubits={numQubits} />
+                {/* Playback Controls */}
+                {steps.length > 0 && (
+                  <div className="glass px-6 py-4 flex flex-wrap items-center gap-4">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsPlaying(false);
+                          setActiveStepIndex((prev) =>
+                            prev === null
+                              ? steps.length - 1
+                              : Math.max(0, prev - 1)
+                          );
+                        }}
+                        aria-label="Previous step"
+                        className="w-8 h-8 rounded-lg border border-border flex items-center justify-center hover:bg-foreground/10 transition-colors"
+                      >
+                        <SkipBack size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isPlaying) {
+                            setIsPlaying(false);
+                          } else {
+                            if (
+                              activeStepIndex === null ||
+                              activeStepIndex >= steps.length - 1
+                            ) {
+                              setActiveStepIndex(0);
+                            }
+                            setIsPlaying(true);
+                          }
+                        }}
+                        aria-label={isPlaying ? "Pause playback" : "Play steps"}
+                        className="w-8 h-8 rounded-lg bg-foreground text-background flex items-center justify-center hover:opacity-90 transition-opacity"
+                      >
+                        {isPlaying ? <Pause size={14} /> : <Play size={14} />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsPlaying(false);
+                          setActiveStepIndex((prev) =>
+                            prev === null
+                              ? 0
+                              : Math.min(steps.length - 1, prev + 1)
+                          );
+                        }}
+                        aria-label="Next step"
+                        className="w-8 h-8 rounded-lg border border-border flex items-center justify-center hover:bg-foreground/10 transition-colors"
+                      >
+                        <SkipForward size={14} />
+                      </button>
+                    </div>
+
+                    <input
+                      type="range"
+                      min={0}
+                      max={steps.length - 1}
+                      value={activeStepIndex ?? steps.length - 1}
+                      onChange={(e) => {
+                        setIsPlaying(false);
+                        setActiveStepIndex(parseInt(e.target.value, 10));
+                      }}
+                      className="flex-1 min-w-[120px] accent-teal-500 cursor-pointer"
+                    />
+
+                    <div className="flex items-center gap-3 text-xs font-mono">
+                      <span className="font-bold text-foreground">
+                        {activeStep ? `Step: ${activeStep.label}` : "Final (Measured)"}
+                      </span>
+                      {activeStepIndex !== null && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsPlaying(false);
+                            setActiveStepIndex(null);
+                          }}
+                          className="text-muted underline hover:text-foreground"
+                        >
+                          Show Final
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* View Tabs */}
+                <div className="flex items-center gap-2">
+                  {(
+                    [
+                      { id: "probabilities", label: "Probabilities" },
+                      { id: "statevector", label: "Statevector" },
+                      { id: "bloch", label: "Bloch Spheres" },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`px-4 py-2 rounded-xl text-xs font-mono font-bold border transition-all ${
+                        activeTab === tab.id
+                          ? "bg-foreground text-background border-foreground"
+                          : "border-border text-muted hover:text-foreground hover:bg-foreground/5"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                {activeTab === "probabilities" && (
+                  <ResultChart data={displayedCounts} numQubits={numQubits} />
+                )}
+
+                {activeTab === "statevector" && displayedStatevector && (
+                  <StatevectorTable entries={displayedStatevector} />
+                )}
+
+                {activeTab === "bloch" && displayedBlochVectors && (
+                  <div className="glass p-8 shadow-2xl flex flex-col gap-6">
+                    <div className="flex flex-col gap-1">
+                      <h3 className="text-xl font-bold text-foreground flex items-center gap-3">
+                        <div className="w-2 h-8 bg-gradient-to-b from-purple-500 to-teal-400 rounded-full" />
+                        Qubit Bloch Spheres
+                      </h3>
+                      <p className="text-muted text-sm font-medium">
+                        Drag any sphere to rotate. Entangled qubits shrink inside the sphere (r &lt; 1).
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {displayedBlochVectors.map((vec) => (
+                        <BlochSphere key={vec.qubit} vector={vec} />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </motion.div>
             )}
           </AnimatePresence>

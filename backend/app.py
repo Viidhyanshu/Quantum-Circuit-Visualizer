@@ -12,7 +12,7 @@ from quantum.schema import (
     MIN_SHOTS,
     normalize_gates,
 )
-from quantum.simulator import run_circuit
+from quantum.simulator import run_circuit, run_circuit_steps
 
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})
@@ -86,6 +86,40 @@ def run():
         return jsonify({"error": str(exc)}), 400
 
     result = run_circuit(normalized_gates, num_qubits=num_qubits, shots=shots)
+    return jsonify(result)
+
+
+@app.route("/run-steps", methods=["POST"])
+def run_steps():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Request body must be a JSON object."}), 400
+
+    num_qubits = data.get("num_qubits", DEFAULT_QUBITS)
+    if (
+        not isinstance(num_qubits, int)
+        or isinstance(num_qubits, bool)
+        or num_qubits < MIN_QUBITS
+        or num_qubits > MAX_QUBITS
+    ):
+        return (
+            jsonify(
+                {
+                    "error": f"'num_qubits' must be an integer between {MIN_QUBITS} and {MAX_QUBITS}."
+                }
+            ),
+            400,
+        )
+
+    if "gates" not in data:
+        return jsonify({"error": "Missing required field 'gates'."}), 400
+
+    try:
+        normalized_gates = normalize_gates(data["gates"], num_qubits)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    result = run_circuit_steps(normalized_gates, num_qubits=num_qubits)
     return jsonify(result)
 
 

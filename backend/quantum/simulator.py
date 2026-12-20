@@ -138,3 +138,48 @@ def run_circuit(gates, num_qubits=DEFAULT_QUBITS, shots=DEFAULT_SHOTS):
         "statevector": statevector_data,
         "bloch_vectors": bloch_vectors,
     }
+
+
+def run_circuit_steps(gates, num_qubits=DEFAULT_QUBITS):
+    """
+    Simulate a circuit column by column and return intermediate states.
+
+    Step -1 represents the initial |0...0> state before any gates run.
+    Subsequent entries correspond to the state after each active column in order.
+    """
+    normalized_gates = normalize_gates(gates, num_qubits)
+    sorted_gates = [
+        gate
+        for _, gate in sorted(
+            enumerate(normalized_gates),
+            key=lambda item: (item[1]["column"], item[0]),
+        )
+    ]
+
+    qc = QuantumCircuit(num_qubits)
+    initial_sv = Statevector.from_instruction(qc)
+    steps = [
+        {
+            "column": -1,
+            "label": "Initial",
+            "statevector": _serialize_statevector(initial_sv, num_qubits),
+            "bloch_vectors": _compute_bloch_vectors(initial_sv, num_qubits),
+        }
+    ]
+
+    columns = sorted({g["column"] for g in sorted_gates})
+    for col in columns:
+        for gate in sorted_gates:
+            if gate["column"] == col:
+                _apply_gate(qc, gate)
+        sv = Statevector.from_instruction(qc)
+        steps.append(
+            {
+                "column": col,
+                "label": f"t{col}",
+                "statevector": _serialize_statevector(sv, num_qubits),
+                "bloch_vectors": _compute_bloch_vectors(sv, num_qubits),
+            }
+        )
+
+    return {"steps": steps}

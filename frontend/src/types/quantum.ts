@@ -59,4 +59,11 @@ export interface SimulationResponse {
   bloch_vectors: BlochVector[];
 }
 
+export interface SimulationStep {
+  column: number;
+  label: string;
+  statevector: StatevectorEntry[];
+  bloch_vectors: BlochVector[];
+}
+
 export type SimulationResult = MeasurementCounts;

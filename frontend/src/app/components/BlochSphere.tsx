@@ -191,6 +191,21 @@ export default function BlochSphere({ vector }: BlochSphereProps) {
           |1⟩
         </text>
 
+        {/* Inner radius ring when qubit is mixed / entangled */}
+        {vector.mixed && (
+          <circle
+            cx={CENTER}
+            cy={CENTER}
+            r={Math.max(4, vector.radius * RADIUS)}
+            fill="#f59e0b"
+            fillOpacity={0.08}
+            stroke="#f59e0b"
+            strokeOpacity={0.45}
+            strokeDasharray="3 3"
+            strokeWidth={1}
+          />
+        )}
+
         {/* State vector */}
         <line
           x1={CENTER}
@@ -214,6 +229,11 @@ export default function BlochSphere({ vector }: BlochSphereProps) {
       <div className="text-[10px] font-mono text-muted text-center leading-relaxed">
         ({vector.x.toFixed(2)}, {vector.y.toFixed(2)}, {vector.z.toFixed(2)}) · r=
         {vector.radius.toFixed(2)}
+        {vector.mixed && (
+          <div className="text-amber-600 dark:text-amber-400">
+            Vector shrunk inside sphere due to entanglement
+          </div>
+        )}
       </div>
     </div>
   );
