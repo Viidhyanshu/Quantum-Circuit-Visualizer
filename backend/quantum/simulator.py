@@ -36,6 +36,8 @@ def _apply_gate(qc, gate):
         qc.tdg(target)
     elif gate_type == "SX":
         qc.sx(target)
+    elif gate_type == "SXdg":
+        qc.sxdg(target)
     elif gate_type == "CNOT":
         qc.cx(gate["control"], target)
     elif gate_type == "Swap":
@@ -46,6 +48,14 @@ def _apply_gate(qc, gate):
         qc.cy(gate["control"], target)
     elif gate_type == "CH":
         qc.ch(gate["control"], target)
+    elif gate_type == "CS":
+        qc.cs(gate["control"], target)
+    elif gate_type == "CSX":
+        qc.csx(gate["control"], target)
+    elif gate_type == "DCX":
+        qc.dcx(gate["control"], target)
+    elif gate_type == "ECR":
+        qc.ecr(gate["control"], target)
     elif gate_type == "iSwap":
         qc.iswap(gate["control"], target)
     elif gate_type == "RX":

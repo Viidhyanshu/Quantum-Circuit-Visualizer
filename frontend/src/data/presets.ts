@@ -161,4 +161,46 @@ export const PRESET_CIRCUITS: PresetCircuit[] = [
       { type: "Swap", control: 0, target: 1, column: 1 },
     ],
   },
+  {
+    id: "bell-phi-minus",
+    name: "Bell State (Φ⁻)",
+    numQubits: 2,
+    description:
+      "Creates the phase-flipped Bell pair (|00⟩ − |11⟩) / √2. Counts match Φ⁺ (50/50 |00⟩ and |11⟩), while the Statevector tab reveals the −1 phase on |11⟩.",
+    gates: [
+      { type: "X", target: 0, column: 0 },
+      { type: "H", target: 0, column: 1 },
+      { type: "CNOT", control: 0, target: 1, column: 2 },
+    ],
+  },
+  {
+    id: "bernstein-vazirani",
+    name: "Bernstein–Vazirani (101)",
+    numQubits: 4,
+    description:
+      "Recovers the hidden 3-bit string s = 101 in a single oracle query. Measuring the input qubits (q[0]–q[2]) always yields 101.",
+    gates: [
+      { type: "X", target: 3, column: 0 },
+      { type: "H", target: 0, column: 1 },
+      { type: "H", target: 1, column: 1 },
+      { type: "H", target: 2, column: 1 },
+      { type: "H", target: 3, column: 1 },
+      { type: "CNOT", control: 0, target: 3, column: 2 },
+      { type: "CNOT", control: 2, target: 3, column: 3 },
+      { type: "H", target: 0, column: 4 },
+      { type: "H", target: 1, column: 4 },
+      { type: "H", target: 2, column: 4 },
+    ],
+  },
+  {
+    id: "iswap-entangler",
+    name: "iSwap Entangler",
+    numQubits: 2,
+    description:
+      "Uses the iSwap gate on |+0⟩ to swap amplitudes with a relative +i phase, demonstrating imaginary amplitudes in the Statevector tab.",
+    gates: [
+      { type: "H", target: 0, column: 0 },
+      { type: "iSwap", control: 0, target: 1, column: 1 },
+    ],
+  },
 ];

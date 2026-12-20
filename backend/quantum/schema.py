@@ -1,5 +1,5 @@
-SINGLE_QUBIT_GATES = {"H", "X", "Y", "Z", "S", "T", "I", "Sdg", "Tdg", "SX"}
-TWO_QUBIT_GATES = {"CNOT", "Swap", "CZ", "CY", "CH", "iSwap"}
+SINGLE_QUBIT_GATES = {"H", "X", "Y", "Z", "S", "T", "I", "Sdg", "Tdg", "SX", "SXdg"}
+TWO_QUBIT_GATES = {"CNOT", "Swap", "CZ", "CY", "CH", "CS", "CSX", "DCX", "ECR", "iSwap"}
 PARAMETERIZED_GATES = {"RX", "RY", "RZ", "P"}
 ALL_GATES = SINGLE_QUBIT_GATES | TWO_QUBIT_GATES | PARAMETERIZED_GATES
 

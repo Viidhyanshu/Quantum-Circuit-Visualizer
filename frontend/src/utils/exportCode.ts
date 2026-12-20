@@ -52,6 +52,9 @@ export function generateQiskitCode(
       case "SX":
         lines.push(`qc.sx(${t})`);
         break;
+      case "SXdg":
+        lines.push(`qc.sxdg(${t})`);
+        break;
       case "CNOT":
         lines.push(`qc.cx(${c}, ${t})`);
         break;
@@ -66,6 +69,18 @@ export function generateQiskitCode(
         break;
       case "CH":
         lines.push(`qc.ch(${c}, ${t})`);
+        break;
+      case "CS":
+        lines.push(`qc.cs(${c}, ${t})`);
+        break;
+      case "CSX":
+        lines.push(`qc.csx(${c}, ${t})`);
+        break;
+      case "DCX":
+        lines.push(`qc.dcx(${c}, ${t})`);
+        break;
+      case "ECR":
+        lines.push(`qc.ecr(${c}, ${t})`);
         break;
       case "iSwap":
         lines.push(`qc.iswap(${c}, ${t})`);
@@ -144,6 +159,9 @@ export function generateOpenQasmCode(gates: Gate[], numQubits: number): string {
       case "SX":
         lines.push(`sx q[${t}];`);
         break;
+      case "SXdg":
+        lines.push(`sxdg q[${t}];`);
+        break;
       case "CNOT":
         lines.push(`cx q[${c}], q[${t}];`);
         break;
@@ -158,6 +176,18 @@ export function generateOpenQasmCode(gates: Gate[], numQubits: number): string {
         break;
       case "CH":
         lines.push(`ch q[${c}], q[${t}];`);
+        break;
+      case "CS":
+        lines.push(`cs q[${c}], q[${t}];`);
+        break;
+      case "CSX":
+        lines.push(`csx q[${c}], q[${t}];`);
+        break;
+      case "DCX":
+        lines.push(`dcx q[${c}], q[${t}];`);
+        break;
+      case "ECR":
+        lines.push(`ecr q[${c}], q[${t}];`);
         break;
       case "iSwap":
         lines.push(`iswap q[${c}], q[${t}];`);

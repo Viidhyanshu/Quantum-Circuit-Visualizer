@@ -20,10 +20,15 @@ export const AVAILABLE_GATES: GateType[] = [
   "Sdg",
   "Tdg",
   "SX",
+  "SXdg",
   "CNOT",
   "CZ",
   "CY",
   "CH",
+  "CS",
+  "CSX",
+  "DCX",
+  "ECR",
   "Swap",
   "iSwap",
   "RX",
@@ -52,6 +57,10 @@ export function isTwoQubitGate(type: GateType): boolean {
     type === "CZ" ||
     type === "CY" ||
     type === "CH" ||
+    type === "CS" ||
+    type === "CSX" ||
+    type === "DCX" ||
+    type === "ECR" ||
     type === "iSwap"
   );
 }

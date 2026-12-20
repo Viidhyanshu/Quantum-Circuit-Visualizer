@@ -8,9 +8,20 @@ export type SingleQubitGateType =
   | "I"
   | "Sdg"
   | "Tdg"
-  | "SX";
+  | "SX"
+  | "SXdg";
 
-export type TwoQubitGateType = "CNOT" | "Swap" | "CZ" | "CY" | "CH" | "iSwap";
+export type TwoQubitGateType =
+  | "CNOT"
+  | "Swap"
+  | "CZ"
+  | "CY"
+  | "CH"
+  | "CS"
+  | "CSX"
+  | "DCX"
+  | "ECR"
+  | "iSwap";
 
 export type ParameterizedGateType = "RX" | "RY" | "RZ" | "P";
 
