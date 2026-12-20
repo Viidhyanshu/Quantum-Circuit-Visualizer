@@ -11,11 +11,9 @@
   --color-quantum-teal: #0d9488;
   --color-quantum-rose: #e11d48;
   --color-quantum-bg: #fafafa;
-}
 
-@theme inline {
-  --font-sans: var(--font-space-grotesk), sans-serif;
-  --font-mono: var(--font-space-mono), monospace;
+  --font-sans: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-mono: var(--font-space-mono), ui-monospace, monospace;
 }
 
 :root {
@@ -45,7 +43,7 @@ html,
 body {
   background-color: var(--background) !important;
   color: var(--foreground) !important;
-  font-family: var(--font-space-grotesk), sans-serif;
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
   overflow-x: hidden;
   position: relative;
 }
