@@ -1,94 +1,182 @@
-# ⚛️ Quantum Circuit Visualizer
+# Quantum Circuit Visualizer
 
-![Next.js](https://img.shields.io/badge/Next.js-15-black?style=for-the-badge&logo=next.js)
-![Tailwind4](https://img.shields.io/badge/Tailwind--CSS-4.0-38B2AC?style=for-the-badge&logo=tailwind-css)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=next.js)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind--CSS-4.0-38B2AC?style=for-the-badge&logo=tailwind-css)
 ![Qiskit](https://img.shields.io/badge/Qiskit-Aer-6929C4?style=for-the-badge&logo=qiskit)
-![Framer Motion](https://img.shields.io/badge/Framer--Motion-Animation-FF0055?style=for-the-badge&logo=framer)
+![Flask](https://img.shields.io/badge/Flask-API-000000?style=for-the-badge&logo=flask)
 
-A high-performance, interactive quantum circuit simulation environment designed for the quantum-native era. Build, visualize, and analyze quantum states in real-time with pixel-perfect precision and a stunning dark aesthetic.
-
----
-
-## ✨ Key Features
-- ** Interactive Circuit Builder**: A reactive drag-and-drop-style gate editor with real-time feedback and smooth animations.
-- ** Advanced Result Visualization**: Dynamic, animated probability charts illustrating measurement counts and basis state distributions.
-- ** Qiskit Powered**: Leverages the power of Qiskit's `qasm_simulator` for high-fidelity quantum hardware emulation.
-- ** Minimalist Developer Experience**: Fully typed with TypeScript, styled with Tailwind CSS 4, and powered by Next.js 15.
+An interactive multi-qubit quantum circuit builder and simulator powered by **Next.js** and **Qiskit**. Design circuits with up to 5 qubits, step through state evolution column by column, inspect complex amplitudes and Bloch spheres, and export runnable Qiskit or OpenQASM 3.0 code.
 
 ---
 
-##  Project Architecture
+## Features
 
-```bash
+- **Multi-Qubit Circuit Editor (1–5 Qubits)**: Stacked horizontal layout with `+`/`−` qubit controls, aligned time-step columns (`t0`, `t1`, …), and vertical connectors for two-qubit gates.
+- **Click-to-Place & Drag-and-Drop**: Select a gate and click any `(qubit, column)` slot (with a two-click control → target picker for two-qubit gates), or drag gates from the palette and move placed gates between slots.
+- **25 Supported Quantum Gates**: Single-qubit, two-qubit controlled/entangling gates, and parameterized rotation/phase gates with an angle slider (`−2π` to `2π`) and quick presets (`-π/2`, `π/4`, `π/2`, `π`).
+- **12 Built-In Presets**: One-click templates including Bell states, GHZ, Grover's Search, Quantum Teleportation, Superdense Coding, Deutsch–Jozsa, and Bernstein–Vazirani, each with a toggleable description banner.
+- **Three Result Views**:
+  - **Probabilities**: Lexicographically sorted measurement histogram across configurable shot counts (`1`, `100`, `1024`, `4096`).
+  - **Statevector**: Exact complex amplitudes (`a + bi`), probability bars, and phase angles computed before measurement.
+  - **Bloch Spheres**: Interactive drag-to-rotate SVG Bloch spheres per qubit via reduced density matrices (entangled qubits automatically shrink inside the sphere with `r < 1`).
+- **Step-by-Step Playback**: `Prev`, `Play/Pause`, `Next`, and a column scrubber highlight the active column on the circuit grid and animate results step by step.
+- **Code Export**: Export the active circuit as runnable **Python (Qiskit)** or **OpenQASM 3.0** with one-click copy.
+- **Auto-Save**: Circuits persist automatically in `localStorage`.
+
+---
+
+## Project Architecture
+
+```text
 .
-├── frontend/                # Next.js Application
-│   ├── src/
-│   │   ├── components/      # Visual building blocks (CircuitGate, ResultChart)
-│   │   ├── app/             # Main dashboard logic and styling
-│   ├── public/
-│   └── package.json
-│
-├── backend/                 # Python Flask API
-│   ├── app.py               # Circuit execution endpoints
+├── shared/
+│   └── gate_schema.json         # Shared JSON schema for circuit requests
+├── backend/
+│   ├── app.py                   # Flask API (/health, /run, /run-steps) + validation
 │   ├── requirements.txt
 │   └── quantum/
-│       └── simulator.py     # Qiskit simulation core
-│
-└── README.md
+│       ├── schema.py            # Gate definitions and request normalization
+│       └── simulator.py         # Qiskit simulation, statevector, Bloch vectors, steps
+└── frontend/
+    ├── package.json
+    └── src/
+        ├── types/
+        │   └── quantum.ts       # TypeScript types for gates and simulation results
+        ├── data/
+        │   └── presets.ts       # 12 preset quantum circuits
+        ├── utils/
+        │   ├── circuit.ts       # Shared constants, gate checks, persistence helpers
+        │   └── exportCode.ts    # Qiskit & OpenQASM 3.0 code generators
+        └── app/
+            ├── page.tsx         # Main application orchestration
+            └── components/
+                ├── Navbar.tsx
+                ├── PresetBar.tsx
+                ├── GatePalette.tsx
+                ├── CircuitGate.tsx
+                ├── CircuitGrid.tsx
+                ├── ResultsPanel.tsx
+                ├── ResultChart.tsx
+                ├── StatevectorTable.tsx
+                ├── BlochSphere.tsx
+                └── CodeExportModal.tsx
 ```
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
 - **Node.js 20+** (v18 minimum)
-- **Python 3.9+** (v3.11 recommended for Qiskit performance)
+- **Python 3.10+** (v3.11+ recommended for Qiskit)
 
-### 1. Launch the Backend
+### 1. Start the Backend (`http://localhost:5001`)
 
 ```bash
 cd backend
 python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 python app.py
 ```
-*The backend will start at http://localhost:5001*
 
-### 2. Launch the Frontend
+### 2. Start the Frontend (`http://localhost:3000`)
 
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-*Open http://localhost:3000 to see the interface.*
+
+Open `http://localhost:3000` in your browser.
+
+### Environment Variables (Frontend)
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:5001` | Base URL for the Flask backend API |
 
 ---
 
-## 🧬 Quantum Simulation Logic
+## API Reference
 
-The engine currently supports a robust set of universal quantum gates:
-- **H**: Hadamard (Create superposition)
-- **X**: Pauli-X (Quantum NOT)
-- **Y**: Pauli-Y
-- **Z**: Pauli-Z
-- **CNOT**: Controlled-NOT (Create entanglement)
+### `GET /health`
+Returns server status and the installed Qiskit version.
 
-Simulations are executed across **1024 shots** to provide statistically significant probability distributions.
+```json
+{
+  "status": "ok",
+  "qiskit_version": "2.2.3"
+}
+```
+
+### `POST /run`
+Simulates a circuit and returns measurement counts, exact statevector amplitudes/phases, and per-qubit Bloch vectors.
+
+Request body:
+```json
+{
+  "num_qubits": 2,
+  "shots": 1024,
+  "gates": [
+    { "id": "g1", "type": "H", "target": 0, "column": 0 },
+    { "id": "g2", "type": "CNOT", "control": 0, "target": 1, "column": 1 }
+  ]
+}
+```
+
+Response (`200 OK`):
+```json
+{
+  "counts": { "00": 512, "11": 512 },
+  "statevector": [
+    { "state": "00", "real": 0.707107, "imag": 0.0, "magnitude": 0.707107, "probability": 0.5, "phase": 0.0 },
+    ...
+  ],
+  "bloch_vectors": [
+    { "qubit": 0, "x": 0.0, "y": 0.0, "z": 0.0, "radius": 0.0, "mixed": true },
+    { "qubit": 1, "x": 0.0, "y": 0.0, "z": 0.0, "radius": 0.0, "mixed": true }
+  ]
+}
+```
+
+### `POST /run-steps`
+Simulates the circuit column by column and returns the initial state plus the statevector and Bloch vectors after each active column.
+
+> Legacy string-array payloads (e.g. `{ "gates": ["H", "CNOT"] }`) are still accepted by both `/run` and `/run-steps`. Invalid requests return structured `400` JSON errors.
 
 ---
 
-## 🛠️ Built With
+## Supported Gates (25)
 
-- **Frontend**: Next.js, Framer Motion, Lucide React, Tailwind CSS 4.
-- **Backend**: Flask (Python), Flask-CORS.
-- **Simulation Layer**: Qiskit, Qiskit-Aer.
+| Category | Gates |
+| :--- | :--- |
+| **Single-Qubit** | `H`, `X`, `Y`, `Z`, `S`, `T`, `I`, `Sdg`, `Tdg`, `SX`, `SXdg` |
+| **Two-Qubit** | `CNOT`, `CZ`, `CY`, `CH`, `CS`, `CSX`, `DCX`, `ECR`, `Swap`, `iSwap` |
+| **Parameterized** | `RX(θ)`, `RY(θ)`, `RZ(θ)`, `P(θ)` |
 
 ---
 
-<p align="center">
-  Built with ❤️ for the future of computation.
-</p>
+## Built-In Presets (12)
+
+- **Bell State (`Φ⁺`)** — `(|00⟩ + |11⟩) / √2`
+- **Bell State (`Φ⁻`)** — `(|00⟩ − |11⟩) / √2`
+- **Bell State (`Ψ⁻`)** — `(|01⟩ − |10⟩) / √2`
+- **GHZ State (3q)** — `(|000⟩ + |111⟩) / √2`
+- **Superposition (3q)** — uniform superposition across 8 basis states
+- **Superdense Coding** — encodes 2 classical bits in 1 qubit
+- **Quantum Teleportation** — teleports `|1⟩` across a Bell pair
+- **Deutsch–Jozsa (Balanced)** — balanced oracle interference
+- **Bernstein–Vazirani (101)** — recovers hidden bitstring `101` in one query
+- **Grover's Search (`|11⟩`)** — amplifies `|11⟩` to 100% in one iteration
+- **Phase Kickback** — CNOT phase kickback onto control qubit
+- **iSwap Entangler** — demonstrates imaginary (`+i`) amplitudes
+
+---
+
+## Built With
+
+- **Frontend**: Next.js 16, React 19, TypeScript, Tailwind CSS 4, Framer Motion, Lucide React
+- **Backend**: Flask, Flask-CORS, Qiskit, Qiskit Aer, NumPy
