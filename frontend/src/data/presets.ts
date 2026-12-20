@@ -82,4 +82,83 @@ export const PRESET_CIRCUITS: PresetCircuit[] = [
       { type: "H", target: 1, column: 4 },
     ],
   },
+  {
+    id: "bell-psi-minus",
+    name: "Bell State (Ψ⁻)",
+    numQubits: 2,
+    description:
+      "Creates the singlet state (|01⟩ − |10⟩) / √2. Both qubits are always anti-correlated (one is 0 whenever the other is 1).",
+    gates: [
+      { type: "X", target: 1, column: 0 },
+      { type: "H", target: 0, column: 1 },
+      { type: "Z", target: 0, column: 2 },
+      { type: "CNOT", control: 0, target: 1, column: 3 },
+    ],
+  },
+  {
+    id: "uniform-superposition-3q",
+    name: "Superposition (3q)",
+    numQubits: 3,
+    description:
+      "Applies Hadamard to all 3 qubits, creating an equal superposition across all 8 basis states (|000⟩ through |111⟩, 12.5% each).",
+    gates: [
+      { type: "H", target: 0, column: 0 },
+      { type: "H", target: 1, column: 0 },
+      { type: "H", target: 2, column: 0 },
+    ],
+  },
+  {
+    id: "grover-2q",
+    name: "Grover's Search (|11⟩)",
+    numQubits: 2,
+    description:
+      "Classic 2-qubit Grover algorithm. The oracle marks |11⟩ and the diffusion operator amplifies it to 100% probability in one step.",
+    gates: [
+      // Equal superposition
+      { type: "H", target: 0, column: 0 },
+      { type: "H", target: 1, column: 0 },
+      // Oracle (CZ marking |11>)
+      { type: "H", target: 1, column: 1 },
+      { type: "CNOT", control: 0, target: 1, column: 2 },
+      { type: "H", target: 1, column: 3 },
+      // Diffusion operator
+      { type: "H", target: 0, column: 4 },
+      { type: "H", target: 1, column: 4 },
+      { type: "X", target: 0, column: 5 },
+      { type: "X", target: 1, column: 5 },
+      { type: "H", target: 1, column: 6 },
+      { type: "CNOT", control: 0, target: 1, column: 7 },
+      { type: "H", target: 1, column: 8 },
+      { type: "X", target: 0, column: 9 },
+      { type: "X", target: 1, column: 9 },
+      { type: "H", target: 0, column: 10 },
+      { type: "H", target: 1, column: 10 },
+    ],
+  },
+  {
+    id: "phase-kickback",
+    name: "Phase Kickback",
+    numQubits: 2,
+    description:
+      "Shows how a CNOT acting on a target in |−⟩ kicks a −1 phase back onto the control qubit, flipping q[0] from |0⟩ to |1⟩ after the final H.",
+    gates: [
+      { type: "H", target: 0, column: 0 },
+      { type: "X", target: 1, column: 0 },
+      { type: "H", target: 1, column: 1 },
+      { type: "CNOT", control: 0, target: 1, column: 2 },
+      { type: "H", target: 0, column: 3 },
+      { type: "H", target: 1, column: 3 },
+    ],
+  },
+  {
+    id: "swap-demo",
+    name: "Swap Demo",
+    numQubits: 2,
+    description:
+      "Flips q[0] to |1⟩ and swaps it with q[1], moving the excitation cleanly to q[1] (measured as |10⟩).",
+    gates: [
+      { type: "X", target: 0, column: 0 },
+      { type: "Swap", control: 0, target: 1, column: 1 },
+    ],
+  },
 ];
