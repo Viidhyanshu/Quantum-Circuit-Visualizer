@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QuantumCircuitRequest",
+  "type": "object",
+  "required": ["gates"],
+  "properties": {
+    "num_qubits": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "default": 2
+    },
+    "shots": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000,
+      "default": 1024
+    },
+    "gates": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "type": "string" },
+          {
+            "type": "object",
+            "required": ["type", "target"],
+            "properties": {
+              "id": { "type": "string" },
+              "type": {
+                "type": "string",
+                "enum": ["H", "X", "Y", "Z", "S", "T", "I", "Sdg", "Tdg", "CNOT", "Swap", "RX", "RY", "RZ"]
+              },
+              "target": { "type": "integer", "minimum": 0 },
+              "control": { "type": "integer", "minimum": 0 },
+              "column": { "type": "integer", "minimum": 0 },
+              "angle": { "type": "number" }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
