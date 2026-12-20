@@ -30,7 +30,7 @@ export default function GatePalette({
         <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-muted flex items-center gap-2 mr-2 shrink-0">
           <Binary size={14} className="text-purple-500" /> Available Gates
         </h2>
-        <div className="flex items-center gap-2.5 overflow-x-auto pb-1 flex-1 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
           {AVAILABLE_GATES.map((gate) => {
             const isSelected = selectedGateType === gate;
             return (
