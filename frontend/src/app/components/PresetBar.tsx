@@ -27,14 +27,15 @@ export default function PresetBar({
               <button
                 key={preset.id}
                 type="button"
-                onClick={() => onSelect(preset)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition-all ${
+                onClick={() => (isActive ? onDismiss() : onSelect(preset))}
+                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition-all inline-flex items-center gap-1.5 ${
                   isActive
                     ? "bg-purple-500/20 border-purple-500/60 text-foreground"
                     : "border-border text-muted hover:text-foreground hover:bg-foreground/5"
                 }`}
               >
                 {preset.name}
+                {isActive && <X size={13} className="shrink-0 opacity-80" />}
               </button>
             );
           })}
