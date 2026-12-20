@@ -3,12 +3,10 @@ import { useEffect, useState, type DragEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   AlertCircle,
-  Check,
   Code2,
   Info,
   Play,
   RotateCcw,
-  Share2,
   X,
 } from "lucide-react";
 import Navbar from "./components/Navbar";
@@ -34,7 +32,6 @@ import {
   SHOT_OPTIONS,
   STORAGE_KEY,
   createGateId,
-  encodeCircuitState,
   isParameterizedGate,
   isTwoQubitGate,
   parsePersistedCircuit,
@@ -65,7 +62,6 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
-  const [shareCopied, setShareCopied] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   // Restore circuit from URL (?circuit=...) or localStorage on mount
@@ -375,19 +371,6 @@ export default function Home() {
     resetResults();
   };
 
-  const handleShareLink = async () => {
-    try {
-      const encoded = encodeCircuitState({ numQubits, shots, gates });
-      const url = `${window.location.origin}${window.location.pathname}?circuit=${encodeURIComponent(encoded)}`;
-      window.history.replaceState(null, "", url);
-      await navigator.clipboard.writeText(url);
-      setShareCopied(true);
-      setTimeout(() => setShareCopied(false), 1800);
-    } catch {
-      setError("Could not copy share link to clipboard.");
-    }
-  };
-
   const runCircuit = async () => {
     if (gates.length === 0) return;
     setLoading(true);
@@ -564,22 +547,6 @@ export default function Home() {
               className="px-4 h-11 border border-border hover:bg-foreground/5 text-muted hover:text-foreground font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <Code2 size={15} /> Export
-            </button>
-            <button
-              type="button"
-              onClick={handleShareLink}
-              disabled={gates.length === 0}
-              className="px-4 h-11 border border-border hover:bg-foreground/5 text-muted hover:text-foreground font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-            >
-              {shareCopied ? (
-                <>
-                  <Check size={15} className="text-teal-400" /> Copied
-                </>
-              ) : (
-                <>
-                  <Share2 size={15} /> Share
-                </>
-              )}
             </button>
           </div>
         </div>
