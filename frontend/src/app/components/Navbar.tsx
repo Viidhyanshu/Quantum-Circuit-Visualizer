@@ -27,9 +27,10 @@ export default function Navbar() {
 
       <Link
         href="/docs"
-        className="px-4 py-2 rounded-xl border border-border glass text-xs font-mono font-bold text-foreground inline-flex items-center gap-2 hover:bg-foreground/5 transition-colors shrink-0"
+        style={{ borderRadius: "10px" }}
+        className="px-6 py-3 border border-border glass text-sm font-mono font-bold text-foreground inline-flex items-center gap-2.5 hover:bg-foreground/5 transition-colors shrink-0"
       >
-        <BookOpen size={14} className="text-purple-400" /> Documentation
+        <BookOpen size={17} className="text-purple-400" /> Documentation
       </Link>
     </header>
   );
