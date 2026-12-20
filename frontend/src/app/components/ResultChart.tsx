@@ -49,16 +49,16 @@ export default function ResultChart({ data, numQubits }: ResultChartProps) {
         </p>
       </div>
 
-      <div className="relative z-10 flex items-end justify-around h-64 gap-3 pt-12 pb-4 overflow-x-auto">
+      <div className="relative z-10 flex items-end justify-around h-72 gap-3 pt-10 pb-4 overflow-x-auto">
         {normalizedEntries.map(([state, count]) => {
           const probability = count / total;
-          const height = count > 0 ? Math.max((count / maxValue) * 100, 3) : 0;
+          const height = count > 0 ? Math.max((count / maxValue) * 100, 4) : 0;
           return (
             <div
               key={state}
-              className="flex-1 min-w-[3.5rem] flex flex-col items-center gap-4 group"
+              className="flex-1 min-w-[3.5rem] h-full flex flex-col items-center gap-3 group"
             >
-              <div className="relative w-full flex items-end justify-center h-full">
+              <div className="relative w-full flex-1 min-h-0 flex items-end justify-center">
                 {probability > 0.4 && (
                   <div className="absolute bottom-0 w-16 h-1/2 bg-purple-500/20 blur-2xl rounded-full" />
                 )}

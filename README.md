@@ -26,6 +26,27 @@ An interactive multi-qubit quantum circuit builder and simulator powered by **Ne
 
 ---
 
+## Screenshots
+
+### Grover's Search (`|11⟩`) — 2 Qubits, 16 Gates
+Oracle marks `|11⟩` and the diffusion operator amplifies it to **100%** probability in a single iteration.
+
+![Grover's Search circuit and measurement probabilities](docs/screenshots/grover-probabilities.png)
+
+### Bernstein–Vazirani (`s = 101`) — 4 Qubits, 10 Gates
+Recovers the hidden bitstring `101` on `q[0]–q[2]` in a single oracle query (`|0101⟩` and `|1101⟩`, 50% each with ancilla `q[3]` in `|−⟩`).
+
+#### Measurement Probabilities
+![Bernstein-Vazirani measurement probabilities](docs/screenshots/bv-probabilities.png)
+
+#### Statevector Amplitudes & Phase
+![Bernstein-Vazirani statevector table](docs/screenshots/bv-statevector.png)
+
+#### Interactive Bloch Spheres
+![Bernstein-Vazirani Bloch spheres](docs/screenshots/bv-bloch-spheres.png)
+
+---
+
 ## Project Architecture
 
 ```text
