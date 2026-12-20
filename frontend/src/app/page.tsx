@@ -611,8 +611,7 @@ export default function Home() {
         shots={shots}
       />
 
-      <footer className="mt-auto py-10 border-t border-border flex flex-col md:flex-row items-center justify-between text-muted text-sm">
-        <p>&copy; 2026 Quantum Circuit Visualizer.</p>
+      <footer className="mt-auto py-10 border-t border-border flex items-center justify-end text-muted text-sm">
         <div className="flex items-center gap-6">
           <Link
             href="/docs"

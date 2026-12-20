@@ -60,8 +60,7 @@ export default function DocsPage() {
       <PresetsSection />
       <GatesSection />
 
-      <footer className="mt-auto py-8 border-t border-border flex items-center justify-between text-muted text-sm">
-        <p>&copy; 2026 Quantum Circuit Visualizer.</p>
+      <footer className="mt-auto py-8 border-t border-border flex items-center justify-end text-muted text-sm">
         <Link href="/" className="hover:text-foreground transition-colors">
           Open Simulator
         </Link>
