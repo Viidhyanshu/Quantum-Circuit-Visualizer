@@ -151,17 +151,6 @@ export const PRESET_CIRCUITS: PresetCircuit[] = [
     ],
   },
   {
-    id: "swap-demo",
-    name: "Swap Demo",
-    numQubits: 2,
-    description:
-      "Flips q[0] to |1⟩ and swaps it with q[1], moving the excitation cleanly to q[1] (measured as |10⟩).",
-    gates: [
-      { type: "X", target: 0, column: 0 },
-      { type: "Swap", control: 0, target: 1, column: 1 },
-    ],
-  },
-  {
     id: "bell-phi-minus",
     name: "Bell State (Φ⁻)",
     numQubits: 2,
