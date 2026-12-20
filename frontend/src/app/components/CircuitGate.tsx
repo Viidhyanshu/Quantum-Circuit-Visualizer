@@ -1,11 +1,10 @@
 "use client";
 import { motion } from "framer-motion";
-import { X, Zap } from "lucide-react";
+import { X } from "lucide-react";
 
 interface CircuitGateProps {
   type: string;
   onRemove?: () => void;
-  isDraggable?: boolean;
 }
 
 const gateStyles: Record<string, string> = {
@@ -20,11 +19,12 @@ const gateStyles: Record<string, string> = {
   Tdg: "bg-orange-600/10 border-orange-600/40 text-orange-800",
   Swap: "bg-indigo-500/10 border-indigo-500/40 text-indigo-700",
   CNOT: "bg-rose-500/10 border-rose-500/40 text-rose-700",
+  RX: "bg-cyan-500/10 border-cyan-500/40 text-cyan-700",
+  RY: "bg-emerald-500/10 border-emerald-500/40 text-emerald-700",
+  RZ: "bg-sky-500/10 border-sky-500/40 text-sky-700",
 };
 
-
-
-export default function CircuitGate({ type, onRemove, isDraggable }: CircuitGateProps) {
+export default function CircuitGate({ type, onRemove }: CircuitGateProps) {
   return (
     <motion.div
       layout
@@ -42,6 +42,7 @@ export default function CircuitGate({ type, onRemove, isDraggable }: CircuitGate
             e.stopPropagation();
             onRemove();
           }}
+          aria-label={`Remove ${type} gate`}
           className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
         >
           <X size={12} className="text-white" />
@@ -52,4 +53,3 @@ export default function CircuitGate({ type, onRemove, isDraggable }: CircuitGate
     </motion.div>
   );
 }
-
