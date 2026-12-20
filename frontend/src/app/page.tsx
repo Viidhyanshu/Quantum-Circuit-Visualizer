@@ -15,11 +15,15 @@ import {
   X,
   MousePointerClick,
   Sparkles,
+  Code2,
+  Share2,
+  Check,
 } from "lucide-react";
 import CircuitGate from "./components/CircuitGate";
 import ResultChart from "./components/ResultChart";
 import StatevectorTable from "./components/StatevectorTable";
 import BlochSphere from "./components/BlochSphere";
+import CodeExportModal from "./components/CodeExportModal";
 import Navbar from "./components/Navbar";
 import { PRESET_CIRCUITS, type PresetCircuit } from "@/data/presets";
 import type {
@@ -34,6 +38,7 @@ import type {
 type ResultTab = "probabilities" | "statevector" | "bloch";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
+const STORAGE_KEY = "qcv_saved_circuit_v1";
 const MIN_QUBITS = 1;
 const MAX_QUBITS = 5;
 const MIN_COLUMNS = 6;
@@ -113,6 +118,75 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<ResultTab>("probabilities");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+
+  // Restore circuit from URL (?circuit=...) or localStorage on mount
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const encoded = params.get("circuit");
+      const raw = encoded
+        ? decodeURIComponent(escape(atob(encoded)))
+        : window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (
+          parsed &&
+          typeof parsed.numQubits === "number" &&
+          parsed.numQubits >= MIN_QUBITS &&
+          parsed.numQubits <= MAX_QUBITS &&
+          Array.isArray(parsed.gates)
+        ) {
+          setNumQubits(parsed.numQubits);
+          setGates(
+            parsed.gates.map((g: Gate) => ({
+              ...g,
+              id: typeof g.id === "string" ? g.id : createGateId(),
+            }))
+          );
+          if (
+            typeof parsed.shots === "number" &&
+            SHOT_OPTIONS.includes(parsed.shots)
+          ) {
+            setShots(parsed.shots);
+          }
+        }
+      }
+    } catch {
+      // Ignore invalid URL/storage payloads
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  // Auto-save circuit changes to localStorage
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ numQubits, shots, gates })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [hydrated, numQubits, shots, gates]);
+
+  const handleShareLink = async () => {
+    try {
+      const payload = JSON.stringify({ numQubits, shots, gates });
+      const encoded = btoa(unescape(encodeURIComponent(payload)));
+      const url = `${window.location.origin}${window.location.pathname}?circuit=${encodeURIComponent(encoded)}`;
+      window.history.replaceState(null, "", url);
+      await navigator.clipboard.writeText(url);
+      setShareCopied(true);
+      setTimeout(() => setShareCopied(false), 1800);
+    } catch {
+      setError("Could not copy share link to clipboard.");
+    }
+  };
 
   useEffect(() => {
     if (!isPlaying || steps.length === 0) return;
@@ -663,6 +737,33 @@ export default function Home() {
               >
                 <RotateCcw size={20} /> Clear Circuit
               </button>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setExportOpen(true)}
+                  disabled={gates.length === 0}
+                  className="h-11 border border-border hover:bg-foreground/5 text-muted hover:text-foreground font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                >
+                  <Code2 size={15} /> Export
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShareLink}
+                  disabled={gates.length === 0}
+                  className="h-11 border border-border hover:bg-foreground/5 text-muted hover:text-foreground font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                >
+                  {shareCopied ? (
+                    <>
+                      <Check size={15} className="text-teal-400" /> Copied
+                    </>
+                  ) : (
+                    <>
+                      <Share2 size={15} /> Share
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1055,6 +1156,13 @@ export default function Home() {
       </section>
 
       {/* Footer */}
+      <CodeExportModal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        gates={gates}
+        numQubits={numQubits}
+        shots={shots}
+      />
       <footer className="mt-auto py-10 border-t border-border flex flex-col md:flex-row items-center justify-between text-muted text-sm">
         <p>&copy; 2026 Quantum Circuit Visualizer.</p>
         <div className="flex items-center gap-6">
