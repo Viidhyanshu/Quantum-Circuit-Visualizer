@@ -29,10 +29,34 @@ export interface Gate {
 
 export type MeasurementCounts = Record<string, number>;
 
+export interface StatevectorEntry {
+  state: string;
+  real: number;
+  imag: number;
+  magnitude: number;
+  probability: number;
+  phase: number;
+}
+
+export interface BlochVector {
+  qubit: number;
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+  mixed: boolean;
+}
+
 export interface SimulationRequest {
   num_qubits: number;
   shots: number;
   gates: Gate[];
+}
+
+export interface SimulationResponse {
+  counts: MeasurementCounts;
+  statevector: StatevectorEntry[];
+  bloch_vectors: BlochVector[];
 }
 
 export type SimulationResult = MeasurementCounts;

@@ -357,7 +357,7 @@ export default function Home() {
         return;
       }
 
-      setResult(data?.probabilities || data);
+      setResult(data?.counts || data?.probabilities || data);
     } catch (err) {
       const message =
         err instanceof Error

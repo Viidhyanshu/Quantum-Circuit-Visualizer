@@ -1,4 +1,8 @@
+import math
+
+import numpy as np
 from qiskit import QuantumCircuit, transpile
+from qiskit.quantum_info import Pauli, Statevector, partial_trace
 from qiskit_aer import Aer
 
 from quantum.schema import (
@@ -44,13 +48,65 @@ def _apply_gate(qc, gate):
         raise ValueError(f"Unsupported gate type: '{gate_type}'.")
 
 
+def _serialize_statevector(sv, num_qubits):
+    entries = []
+    for idx, amp in enumerate(sv.data):
+        real = float(np.real(amp))
+        imag = float(np.imag(amp))
+        magnitude = float(abs(amp))
+        probability = float(magnitude * magnitude)
+        phase_rad = float(math.atan2(imag, real)) if magnitude > 1e-12 else 0.0
+        entries.append(
+            {
+                "state": format(idx, f"0{num_qubits}b"),
+                "real": round(real, 6),
+                "imag": round(imag, 6),
+                "magnitude": round(magnitude, 6),
+                "probability": round(probability, 6),
+                "phase": round(phase_rad, 6),
+            }
+        )
+    return entries
+
+
+def _compute_bloch_vectors(sv, num_qubits):
+    pauli_x = Pauli("X")
+    pauli_y = Pauli("Y")
+    pauli_z = Pauli("Z")
+    vectors = []
+
+    for qubit in range(num_qubits):
+        if num_qubits == 1:
+            x = float(np.real(sv.expectation_value(pauli_x)))
+            y = float(np.real(sv.expectation_value(pauli_y)))
+            z = float(np.real(sv.expectation_value(pauli_z)))
+        else:
+            traced_out = [i for i in range(num_qubits) if i != qubit]
+            rho = partial_trace(sv, traced_out)
+            x = float(np.real(rho.expectation_value(pauli_x)))
+            y = float(np.real(rho.expectation_value(pauli_y)))
+            z = float(np.real(rho.expectation_value(pauli_z)))
+
+        radius = math.sqrt(x * x + y * y + z * z)
+        vectors.append(
+            {
+                "qubit": qubit,
+                "x": round(x, 6),
+                "y": round(y, 6),
+                "z": round(z, 6),
+                "radius": round(radius, 6),
+                "mixed": radius < 0.99,
+            }
+        )
+    return vectors
+
+
 def run_circuit(gates, num_qubits=DEFAULT_QUBITS, shots=DEFAULT_SHOTS):
     """
     Build and simulate a quantum circuit.
 
-    Accepts either legacy string gates (["H", "CNOT"]) or structured gate dicts
-    with target, optional control, column, and optional angle fields.
-    Gates are sorted deterministically by (column, original_index) before execution.
+    Returns measurement counts along with the exact statevector amplitudes/phases
+    and reduced density matrix Bloch vectors for each qubit.
     """
     normalized_gates = normalize_gates(gates, num_qubits)
     sorted_gates = [
@@ -65,11 +121,20 @@ def run_circuit(gates, num_qubits=DEFAULT_QUBITS, shots=DEFAULT_SHOTS):
     for gate in sorted_gates:
         _apply_gate(qc, gate)
 
-    qc.measure_all()
+    sv = Statevector.from_instruction(qc)
+    statevector_data = _serialize_statevector(sv, num_qubits)
+    bloch_vectors = _compute_bloch_vectors(sv, num_qubits)
+
+    qc_measured = qc.copy()
+    qc_measured.measure_all()
 
     simulator = Aer.get_backend("qasm_simulator")
-    qc_compiled = transpile(qc, simulator)
+    qc_compiled = transpile(qc_measured, simulator)
     job = simulator.run(qc_compiled, shots=shots)
     result = job.result()
 
-    return result.get_counts()
+    return {
+        "counts": result.get_counts(),
+        "statevector": statevector_data,
+        "bloch_vectors": bloch_vectors,
+    }
