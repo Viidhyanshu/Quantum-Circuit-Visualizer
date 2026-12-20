@@ -11,10 +11,12 @@ import {
   AlertCircle,
   X,
   MousePointerClick,
+  Sparkles,
 } from "lucide-react";
 import CircuitGate from "./components/CircuitGate";
 import ResultChart from "./components/ResultChart";
 import Navbar from "./components/Navbar";
+import { PRESET_CIRCUITS, type PresetCircuit } from "@/data/presets";
 import type { Gate, GateType, SimulationResult } from "@/types/quantum";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
@@ -42,10 +44,24 @@ const AVAILABLE_GATES: GateType[] = [
   "Sdg",
   "Tdg",
   "CNOT",
+  "RX",
+  "RY",
+  "RZ",
+];
+
+const ANGLE_PRESETS = [
+  { label: "-π/2", value: -Math.PI / 2 },
+  { label: "π/4", value: Math.PI / 4 },
+  { label: "π/2", value: Math.PI / 2 },
+  { label: "π", value: Math.PI },
 ];
 
 function isTwoQubitGate(type: GateType): boolean {
   return type === "CNOT" || type === "Swap";
+}
+
+function isParameterizedGate(type: GateType): boolean {
+  return type === "RX" || type === "RY" || type === "RZ";
 }
 
 function createGateId(): string {
@@ -64,6 +80,8 @@ interface PendingTwoQubit {
 export default function Home() {
   const [numQubits, setNumQubits] = useState(2);
   const [shots, setShots] = useState(1024);
+  const [rotationAngle, setRotationAngle] = useState(Math.PI / 2);
+  const [activePreset, setActivePreset] = useState<PresetCircuit | null>(null);
   const [gates, setGates] = useState<Gate[]>([]);
   const [selectedGateType, setSelectedGateType] = useState<GateType | null>(null);
   const [pendingTwoQubit, setPendingTwoQubit] = useState<PendingTwoQubit | null>(
@@ -110,11 +128,16 @@ export default function Home() {
         (g) =>
           !(g.column === col && (g.target === qubit || g.control === qubit))
       );
-      return [
-        ...filtered,
-        { id: createGateId(), type, target: qubit, column: col },
-      ];
+      const nextGate: Gate = {
+        id: createGateId(),
+        type,
+        target: qubit,
+        column: col,
+        ...(isParameterizedGate(type) ? { angle: rotationAngle } : {}),
+      };
+      return [...filtered, nextGate];
     });
+    setActivePreset(null);
     setError(null);
   };
 
@@ -283,12 +306,28 @@ export default function Home() {
     setGates((prev) => prev.filter((g) => g.id !== id));
   };
 
+  const loadPreset = (preset: PresetCircuit) => {
+    setNumQubits(preset.numQubits);
+    setGates(
+      preset.gates.map((g) => ({
+        ...g,
+        id: createGateId(),
+      }))
+    );
+    setActivePreset(preset);
+    setSelectedGateType(null);
+    setPendingTwoQubit(null);
+    setResult(null);
+    setError(null);
+  };
+
   const clearCircuit = () => {
     setGates([]);
     setResult(null);
     setError(null);
     setPendingTwoQubit(null);
     setSelectedGateType(null);
+    setActivePreset(null);
   };
 
   const runCircuit = async () => {
@@ -370,6 +409,57 @@ export default function Home() {
         )}
       </AnimatePresence>
 
+      {/* Preset Circuits Bar */}
+      <section className="glass p-5 flex flex-col gap-3 relative z-10">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold uppercase tracking-[0.15em] text-muted flex items-center gap-2 mr-2">
+            <Sparkles size={14} className="text-purple-400" /> Presets
+          </span>
+          {PRESET_CIRCUITS.map((preset) => {
+            const isActive = activePreset?.id === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => loadPreset(preset)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition-all ${
+                  isActive
+                    ? "bg-purple-500/20 border-purple-500/60 text-foreground"
+                    : "border-border text-muted hover:text-foreground hover:bg-foreground/5"
+                }`}
+              >
+                {preset.name}
+              </button>
+            );
+          })}
+        </div>
+
+        <AnimatePresence>
+          {activePreset && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="mt-1 rounded-xl border border-purple-500/30 bg-purple-500/10 px-4 py-2.5 text-xs text-foreground/90 flex items-center justify-between gap-4">
+                <span>
+                  <strong className="font-mono">{activePreset.name}:</strong>{" "}
+                  {activePreset.description}
+                </span>
+                <button
+                  onClick={() => setActivePreset(null)}
+                  aria-label="Hide preset description"
+                  className="shrink-0 opacity-70 hover:opacity-100"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </section>
+
       {/* Editor Section */}
       <section className="grid lg:grid-cols-3 gap-8 relative z-10">
         {/* Sidebar: Gate Selector */}
@@ -408,6 +498,40 @@ export default function Home() {
                 );
               })}
             </div>
+
+            {selectedGateType && isParameterizedGate(selectedGateType) && (
+              <div className="mt-2 rounded-xl border border-border bg-foreground/[0.03] p-4 flex flex-col gap-3">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="font-bold text-foreground">
+                    {selectedGateType}(θ) Angle
+                  </span>
+                  <span className="text-muted">
+                    {rotationAngle.toFixed(2)} rad ({((rotationAngle * 180) / Math.PI).toFixed(0)}°)
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={-Math.PI * 2}
+                  max={Math.PI * 2}
+                  step={0.05}
+                  value={rotationAngle}
+                  onChange={(e) => setRotationAngle(parseFloat(e.target.value))}
+                  className="w-full accent-purple-500 cursor-pointer"
+                />
+                <div className="grid grid-cols-4 gap-1.5">
+                  {ANGLE_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => setRotationAngle(preset.value)}
+                      className="h-7 rounded-md border border-border text-[11px] font-mono font-bold text-muted hover:text-foreground hover:bg-foreground/5 transition-colors"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="glass p-8 flex flex-col gap-6">
@@ -646,6 +770,7 @@ export default function Home() {
                                 >
                                   <CircuitGate
                                     type={targetGate.type}
+                                    angle={targetGate.angle}
                                     onRemove={() => removeGate(targetGate.id)}
                                   />
                                 </div>

@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 
 interface CircuitGateProps {
   type: string;
+  angle?: number;
   onRemove?: () => void;
 }
 
@@ -24,7 +25,23 @@ const gateStyles: Record<string, string> = {
   RZ: "bg-sky-500/10 border-sky-500/40 text-sky-700",
 };
 
-export default function CircuitGate({ type, onRemove }: CircuitGateProps) {
+function formatAngle(rad: number): string {
+  const ratio = rad / Math.PI;
+  if (Math.abs(ratio) < 0.01) return "0";
+  if (Math.abs(ratio - 1) < 0.01) return "π";
+  if (Math.abs(ratio + 1) < 0.01) return "-π";
+  if (Math.abs(ratio - 0.5) < 0.01) return "π/2";
+  if (Math.abs(ratio + 0.5) < 0.01) return "-π/2";
+  if (Math.abs(ratio - 0.25) < 0.01) return "π/4";
+  if (Math.abs(ratio + 0.25) < 0.01) return "-π/4";
+  return rad.toFixed(2);
+}
+
+export default function CircuitGate({
+  type,
+  angle,
+  onRemove,
+}: CircuitGateProps) {
   return (
     <motion.div
       layout
@@ -32,9 +49,16 @@ export default function CircuitGate({ type, onRemove }: CircuitGateProps) {
       animate={{ scale: 1, opacity: 1 }}
       exit={{ scale: 0.8, opacity: 0 }}
       whileHover={{ scale: 1.05, y: -2 }}
-      className={`relative group w-12 h-12 flex items-center justify-center border-2 rounded-lg font-bold text-sm backdrop-blur-md cursor-pointer transition-all ${gateStyles[type] || "bg-muted/10 border-muted/50 text-muted"}`}
+      className={`relative group w-12 h-12 flex flex-col items-center justify-center border-2 rounded-lg font-bold text-sm backdrop-blur-md cursor-pointer transition-all ${gateStyles[type] || "bg-muted/10 border-muted/50 text-muted"}`}
     >
-      {type}
+      <span className={angle !== undefined ? "text-xs leading-none" : ""}>
+        {type}
+      </span>
+      {angle !== undefined && (
+        <span className="text-[9px] font-mono opacity-80 leading-tight mt-0.5">
+          {formatAngle(angle)}
+        </span>
+      )}
 
       {onRemove && (
         <button
